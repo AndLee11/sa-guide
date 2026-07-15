@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Настольная книга системного аналитика — от требований до собеседования</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<style>
+/* ============ DESIGN TOKENS ============ */
+:root{
+  --bg:#FAF8F3;
+  --bg-panel:#FFFFFF;
+  --bg-sunken:#F3F0E8;
+  --ink:#1A1E27;
+  --ink-soft:#4C5464;
+  --ink-faint:#818A9B;
+  --sidebar-bg:#12151D;
+  --sidebar-bg-2:#181C27;
+  --sidebar-text:#AEB6C6;
+  --sidebar-text-dim:#6C7386;
+  --accent:#2C57D6;
+  --accent-ink:#1E3FA8;
+  --accent-soft:#E9EEFC;
+  --accent-line:#C7D3F5;
+  --copper:#B4632A;
+  --copper-soft:#F7E9DC;
+  --line:#E4E0D4;
+  --line-strong:#CFC9B8;
+  --code-bg:#12151D;
+  --code-text:#D9DFEC;
+  --code-accent:#7FB4FF;
+  --ok:#2E7D4F;
+  --ok-soft:#E4F3EA;
+  --warn:#B4632A;
+  --warn-soft:#F7E9DC;
+  --font-display:'Fraunces', Georgia, serif;
+  --font-body:'Inter', -apple-system, sans-serif;
+  --font-mono:'JetBrains Mono', 'Courier New', monospace;
+  --sidebar-w:296px;
+  --content-max:840px;
+  --radius:10px;
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth; scroll-padding-top:24px;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+img,svg{max-width:100%;}
+a{color:var(--accent-ink);}
+::selection{background:var(--accent-line);}
+
+/* ============ LAYOUT SHELL ============ */
+.shell{display:flex; min-height:100vh;}
+
+.sidebar{
+  position:fixed; top:0; left:0; bottom:0; width:var(--sidebar-w);
+  background:linear-gradient(180deg,var(--sidebar-bg),var(--sidebar-bg-2));
+  color:var(--sidebar-text);
+  overflow-y:auto;
+  z-index:40;
+  padding:28px 0 40px;
+  transition:transform .3s ease;
+  border-right:1px solid #050609;
+}
+.sidebar::-webkit-scrollbar{width:8px;}
+.sidebar::-webkit-scrollbar-thumb{background:#2A3040; border-radius:4px;}
+
+.brand{
+  padding:0 24px 22px;
+  border-bottom:1px solid #262C3A;
+  margin-bottom:18px;
+}
+.brand .mark{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:38px; height:38px; border-radius:8px;
+  background:var(--accent); color:#fff;
+  font-family:var(--font-display); font-weight:700; font-size:18px;
+  margin-bottom:12px;
+}
+.brand h1{
+  font-family:var(--font-display); font-size:19px; font-weight:600;
+  color:#F2F4F8; margin:0 0 6px; line-height:1.3;
+}
+.brand p{margin:0; font-size:12.5px; color:var(--sidebar-text-dim); line-height:1.5;}
+
+.navgroup{padding:0 14px; margin-bottom:4px;}
+.navgroup-label{
+  font-size:10.5px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--sidebar-text-dim); padding:14px 10px 6px; font-weight:600;
+}
+.navlink{
+  display:flex; align-items:baseline; gap:10px;
+  padding:8px 10px; border-radius:7px; font-size:13.6px;
+  color:var(--sidebar-text); text-decoration:none; cursor:pointer;
+  transition:background .15s, color .15s;
+}
+.navlink .num{font-family:var(--font-mono); font-size:11px; color:var(--sidebar-text-dim); flex-shrink:0;}
+.navlink:hover{background:#1E2432; color:#fff;}
+.navlink.active{background:var(--accent); color:#fff;}
+.navlink.active .num{color:#DCE5FF;}
+
+.main{
+  margin-left:var(--sidebar-w);
+  flex:1; min-width:0;
+  display:flex; flex-direction:column; align-items:center;
+}
+
+.topbar{
+  display:none;
+  position:sticky; top:0; z-index:30;
+  width:100%; background:rgba(250,248,243,.92); backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);
+  padding:12px 18px; align-items:center; justify-content:space-between;
+}
+.topbar .tb-title{font-family:var(--font-display); font-weight:600; font-size:15px;}
+.menu-btn{
+  width:38px; height:38px; border-radius:8px; border:1px solid var(--line-strong);
+  background:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.menu-btn span, .menu-btn::before, .menu-btn::after{
+  content:""; display:block; width:16px; height:2px; background:var(--ink); position:relative;
+}
+.menu-btn::before{position:absolute; transform:translateY(-6px);}
+.menu-btn::after{position:absolute; transform:translateY(6px);}
+
+.overlay{display:none; position:fixed; inset:0; background:rgba(10,12,18,.5); z-index:35;}
+.overlay.show{display:block;}
+
+.content{width:100%; max-width:var(--content-max); padding:0 28px 100px;}
+
+/* ============ HERO ============ */
+.hero{
+  padding:74px 0 40px; border-bottom:1px dashed var(--line-strong); margin-bottom:8px;
+}
+.hero .eyebrow{
+  font-family:var(--font-mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--copper); display:flex; align-items:center; gap:8px; margin-bottom:18px;
+}
+.hero .eyebrow::before{content:""; width:22px; height:1px; background:var(--copper);}
+.hero h1{
+  font-family:var(--font-display); font-weight:600; font-size:44px; line-height:1.12;
+  margin:0 0 20px; letter-spacing:-.01em;
+}
+.hero h1 em{font-style:italic; color:var(--accent-ink);}
+.hero .lede{font-size:17.5px; color:var(--ink-soft); max-width:640px; margin:0 0 28px;}
+.hero .stats{display:flex; flex-wrap:wrap; gap:28px; margin-top:8px;}
+.hero .stat b{display:block; font-family:var(--font-display); font-size:26px; color:var(--ink);}
+.hero .stat span{font-size:12.5px; color:var(--ink-faint);}
+
+/* ============ SECTIONS ============ */
+.section{padding:56px 0 8px; border-bottom:1px dashed var(--line-strong);}
+.section:last-of-type{border-bottom:none;}
+.sec-head{display:flex; gap:16px; align-items:baseline; margin-bottom:22px;}
+.sec-head .sec-num{
+  font-family:var(--font-mono); font-size:14px; color:var(--copper); font-weight:600;
+  border:1px solid var(--copper-soft); background:var(--copper-soft);
+  padding:2px 9px; border-radius:5px; flex-shrink:0;
+}
+.sec-head h2{font-family:var(--font-display); font-size:29px; font-weight:600; margin:0; letter-spacing:-.01em;}
+.sec-sub{color:var(--ink-faint); font-size:14px; margin:-14px 0 26px;}
+
+h3.sub{font-family:var(--font-display); font-size:20px; font-weight:600; margin:34px 0 12px;}
+h4.minor{font-size:15px; font-weight:700; margin:22px 0 8px; color:var(--ink);}
+p{margin:0 0 14px;}
+ul, ol{margin:0 0 16px; padding-left:22px;}
+li{margin-bottom:6px;}
+strong{color:var(--ink); font-weight:700;}
+code.inline{
+  font-family:var(--font-mono); font-size:.87em; background:var(--accent-soft);
+  color:var(--accent-ink); padding:1.5px 6px; border-radius:4px;
+}
+
+/* ============ CALLOUTS ============ */
+.callout{
+  border-radius:8px; padding:16px 18px; margin:18px 0; font-size:14.5px;
+  border-left:3px solid var(--accent);
+  background:var(--accent-soft);
+}
+.callout .co-label{
+  font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.07em;
+  font-weight:700; color:var(--accent-ink); margin-bottom:6px; display:block;
+}
+.callout.warn{border-left-color:var(--warn); background:var(--warn-soft);}
+.callout.warn .co-label{color:var(--warn);}
+.callout.ok{border-left-color:var(--ok); background:var(--ok-soft);}
+.callout.ok .co-label{color:var(--ok);}
+.callout p:last-child{margin-bottom:0;}
+
+/* ============ EXAMPLE CARD ============ */
+.example{
+  background:var(--bg-panel); border:1px solid var(--line); border-radius:10px;
+  padding:18px 20px; margin:18px 0;
+}
+.example .ex-tag{
+  display:inline-block; font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase;
+  letter-spacing:.06em; color:#fff; background:var(--ink); padding:3px 9px; border-radius:5px; margin-bottom:10px;
+}
+.example p:last-child{margin-bottom:0;}
+
+/* ============ TABLES ============ */
+.tbl-wrap{overflow-x:auto; margin:18px 0; border:1px solid var(--line); border-radius:10px;}
+table{width:100%; border-collapse:collapse; font-size:14px; background:var(--bg-panel);}
+th{
+  background:var(--sidebar-bg); color:#EDEFF4; text-align:left; padding:10px 14px;
+  font-size:12px; text-transform:uppercase; letter-spacing:.04em; font-weight:600;
+}
+td{padding:10px 14px; border-top:1px solid var(--line); vertical-align:top;}
+tr:nth-child(even) td{background:var(--bg-sunken);}
+td code.inline, th code.inline{white-space:nowrap;}
+
+/* ============ CODE BLOCKS ============ */
+.codeblock{position:relative; margin:18px 0; border-radius:10px; overflow:hidden; background:var(--code-bg);}
+.codeblock .cb-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:9px 14px; background:#0C0E14; border-bottom:1px solid #262C3A;
+}
+.codeblock .cb-lang{font-family:var(--font-mono); font-size:11px; color:var(--code-accent); text-transform:uppercase; letter-spacing:.06em;}
+.codeblock .cb-copy{
+  font-family:var(--font-mono); font-size:11px; color:#8892A6; background:none; border:1px solid #2A3040;
+  padding:3px 9px; border-radius:5px; cursor:pointer;
+}
+.codeblock .cb-copy:hover{color:#fff; border-color:#454D63;}
+.codeblock pre{margin:0; padding:16px 18px; overflow-x:auto;}
+.codeblock code{font-family:var(--font-mono); font-size:13px; color:var(--code-text); line-height:1.6; white-space:pre;}
+.tok-kw{color:#C792EA;} .tok-str{color:#A8E5B0;} .tok-num{color:#F5B971;} .tok-com{color:#6C7386; font-style:italic;} .tok-fn{color:var(--code-accent);} .tok-punc{color:#8892A6;}
+
+/* ============ DIAGRAM PANEL (blueprint style) ============ */
+.diagram{
+  margin:22px 0; border-radius:10px; overflow:hidden;
+  border:1px solid var(--line-strong);
+  background-color:#F7F8FC;
+  background-image:radial-gradient(circle, #D7DEF0 1px, transparent 1px);
+  background-size:16px 16px;
+  position:relative;
+}
+.diagram::before{
+  content:""; position:absolute; top:8px; left:8px; right:8px; bottom:8px;
+  border:1px solid #C4CEE8; border-radius:6px; pointer-events:none;
+}
+.diagram-inner{padding:26px 20px 18px; overflow-x:auto;}
+.diagram-cap{
+  display:flex; justify-content:space-between; align-items:center; gap:10px;
+  padding:9px 18px; background:#EDF0FA; border-top:1px solid #D6DCF0;
+  font-family:var(--font-mono); font-size:11.5px; color:var(--accent-ink);
+}
+.diagram-cap .fig{font-weight:700;}
+.diagram-cap .desc{color:#5A6padding0; color:#5C6787; text-align:right;}
+.diagram .mermaid{display:flex; justify-content:center;}
+
+/* ============ CUSTOM SVG DIAGRAM TEXT ============ */
+.svg-actor text, .svg-label{font-family:var(--font-body);}
+
+/* ============ TAG / CHIP ============ */
+.tags{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0;}
+.tag{
+  font-family:var(--font-mono); font-size:11.5px; padding:4px 10px; border-radius:20px;
+  background:var(--bg-sunken); border:1px solid var(--line-strong); color:var(--ink-soft);
+}
+
+/* ============ GRID CARDS ============ */
+.grid{display:grid; gap:14px; margin:18px 0;}
+.grid.cols-2{grid-template-columns:1fr 1fr;}
+.grid.cols-3{grid-template-columns:repeat(3,1fr);}
+.card{
+  background:var(--bg-panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px;
+}
+.card h5{margin:0 0 8px; font-size:14.5px; font-family:var(--font-display); font-weight:600;}
+.card p{font-size:13.6px; color:var(--ink-soft); margin:0;}
+
+/* ============ GLOSSARY ============ */
+.gloss-item{border-bottom:1px solid var(--line); padding:14px 0;}
+.gloss-item dt{font-weight:700; font-family:var(--font-mono); font-size:13.5px; color:var(--accent-ink); margin-bottom:4px;}
+.gloss-item dd{margin:0; color:var(--ink-soft); font-size:14px;}
+
+/* ============ CHECKLIST ============ */
+.checklist{list-style:none; padding:0; margin:16px 0;}
+.checklist li{
+  display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14.5px;
+}
+.checklist li::before{content:"□"; color:var(--copper); font-size:16px; line-height:1.2;}
+
+/* ============ ACCORDION (interview Q&A) ============ */
+.qa{border:1px solid var(--line); border-radius:8px; margin-bottom:10px; overflow:hidden; background:var(--bg-panel);}
+.qa summary{
+  cursor:pointer; padding:13px 16px; font-weight:600; font-size:14.5px;
+  list-style:none; display:flex; justify-content:space-between; align-items:center; gap:10px;
+}
+.qa summary::-webkit-details-marker{display:none;}
+.qa summary::after{content:"+"; font-family:var(--font-mono); color:var(--accent); font-size:18px; flex-shrink:0;}
+.qa[open] summary::after{content:"–";}
+.qa .qa-body{padding:0 16px 16px; font-size:14px; color:var(--ink-soft); border-top:1px solid var(--line);}
+.qa .qa-body{padding-top:12px;}
+.qa summary:hover{background:var(--bg-sunken);}
+
+/* ============ FOOTER ============ */
+.footer{
+  padding:40px 0 60px; color:var(--ink-faint); font-size:13px; display:flex;
+  justify-content:space-between; flex-wrap:wrap; gap:12px;
+}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:980px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0); box-shadow:8px 0 30px rgba(0,0,0,.3);}
+  .main{margin-left:0;}
+  .topbar{display:flex;}
+  .hero{padding:38px 0 30px;}
+  .hero h1{font-size:32px;}
+  .grid.cols-2, .grid.cols-3{grid-template-columns:1fr;}
+  .content{padding:0 18px 80px;}
+  .diagram-cap{flex-direction:column; align-items:flex-start; gap:2px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *{transition:none !important; animation:none !important;}
+}
+
+/* ============ READING PROGRESS BAR ============ */
+.progress-topbar{position:fixed; top:0; left:0; height:3px; width:0%; background:var(--copper); z-index:60; transition:width .1s linear;}
+
+/* ============ SIDEBAR PROGRESS + CHECKBOXES ============ */
+.side-progress{padding:0 24px 16px;}
+.side-progress .bar{height:5px; border-radius:3px; background:#232939; overflow:hidden;}
+.side-progress .bar-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--copper)); transition:width .3s ease;}
+.side-progress .lbl{font-size:11px; color:var(--sidebar-text-dim); margin-top:6px; font-family:var(--font-mono);}
+.nav-check{
+  width:15px; height:15px; border-radius:4px; border:1.5px solid #454D63; flex-shrink:0;
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer; margin-top:1px;
+}
+.nav-check:hover{border-color:#8892A6;}
+.nav-check.done{background:var(--copper); border-color:var(--copper);}
+.nav-check.done::after{content:"✓"; color:#fff; font-size:10px; font-weight:700; line-height:1;}
+.navlink.active .nav-check{border-color:#fff;}
+
+/* ============ TERM CROSS-REFERENCE ============ */
+.term-ref{
+  border-bottom:1.5px dotted var(--accent); cursor:help; color:inherit; font-weight:inherit;
+}
+.term-popover{
+  position:absolute; max-width:300px; background:var(--ink); color:#F0F2F6; border-radius:9px;
+  padding:13px 15px; font-size:13.3px; line-height:1.5; box-shadow:0 12px 30px rgba(10,12,20,.35);
+  z-index:70; display:none;
+}
+.term-popover.show{display:block;}
+.term-popover .tp-term{
+  font-family:var(--font-mono); color:#9DC2FF; font-weight:700; font-size:11.5px;
+  text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px; display:block;
+}
+.term-popover .tp-link{display:inline-block; margin-top:8px; font-size:12px; color:#9DC2FF; text-decoration:none;}
+.term-popover .tp-close{
+  position:absolute; top:6px; right:8px; background:none; border:none; color:#8892A6; font-size:15px; cursor:pointer; padding:4px;
+}
+
+/* ============ NOTATION LEGEND ============ */
+.legend-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:16px 0;}
+.legend-card{
+  background:var(--bg-panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px;
+  display:flex; gap:14px; align-items:flex-start;
+}
+.legend-card .lg-icon{flex-shrink:0; width:74px; height:52px; display:flex; align-items:center; justify-content:center;}
+.legend-card .lg-body b{display:block; font-size:13.6px; margin-bottom:3px;}
+.legend-card .lg-body span{font-size:12.8px; color:var(--ink-soft); line-height:1.45;}
+
+/* ============ QUIZ ============ */
+.quiz-block{
+  background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:12px; padding:20px 22px; margin:26px 0;
+  border-top:3px solid var(--copper);
+}
+.quiz-block .qb-title{
+  font-family:var(--font-mono); font-size:11.5px; text-transform:uppercase; letter-spacing:.07em;
+  color:var(--copper); font-weight:700; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;
+}
+.quiz-q{margin-bottom:20px; padding-bottom:18px; border-bottom:1px dashed var(--line);}
+.quiz-q:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
+.quiz-q .qq-text{font-weight:600; font-size:14.6px; margin-bottom:11px;}
+.quiz-opts{display:flex; flex-direction:column; gap:8px;}
+.quiz-opt{
+  text-align:left; background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:8px;
+  padding:9px 13px; font-size:13.8px; cursor:pointer; font-family:var(--font-body); color:var(--ink);
+  transition:background .12s;
+}
+.quiz-opt:hover:not(:disabled){background:var(--accent-soft); border-color:var(--accent-line);}
+.quiz-opt:disabled{cursor:default;}
+.quiz-opt.correct{background:var(--ok-soft); border-color:var(--ok); font-weight:600;}
+.quiz-opt.wrong{background:#FBE7E7; border-color:#C24949;}
+.quiz-explain{
+  margin-top:10px; font-size:13px; color:var(--ink-soft); background:var(--accent-soft);
+  padding:10px 13px; border-radius:7px; display:none;
+}
+.quiz-explain.show{display:block;}
+.qb-score{font-family:var(--font-mono); color:var(--ink-faint);}
+
+/* ============ FLASHCARDS ============ */
+.flash-wrap{margin:22px 0;}
+.flashcard-stage{
+  perspective:1200px; max-width:520px; margin:0 auto 16px; height:200px;
+}
+.flashcard{
+  width:100%; height:100%; position:relative; transform-style:preserve-3d; transition:transform .5s;
+  cursor:pointer;
+}
+.flashcard.flipped{transform:rotateY(180deg);}
+.flashcard-face{
+  position:absolute; inset:0; backface-visibility:hidden; border-radius:12px;
+  display:flex; align-items:center; justify-content:center; text-align:center; padding:24px;
+  border:1px solid var(--line-strong);
+}
+.flashcard-front{background:var(--bg-panel);}
+.flashcard-front b{font-family:var(--font-display); font-size:21px; font-weight:600;}
+.flashcard-back{background:var(--ink); color:#F0F2F6; transform:rotateY(180deg); font-size:14.5px; line-height:1.55;}
+.flash-hint{text-align:center; font-size:12px; color:var(--ink-faint); margin-bottom:14px;}
+.flash-controls{display:flex; justify-content:center; gap:10px; flex-wrap:wrap;}
+.flash-btn{
+  font-family:var(--font-body); font-weight:600; font-size:13.5px; padding:9px 18px; border-radius:8px;
+  border:1px solid var(--line-strong); background:var(--bg-panel); cursor:pointer;
+}
+.flash-btn.know{border-color:var(--ok); color:var(--ok);}
+.flash-btn.dontknow{border-color:var(--warn); color:var(--warn);}
+.flash-btn:hover{background:var(--bg-sunken);}
+.flash-status{text-align:center; font-family:var(--font-mono); font-size:12px; color:var(--ink-faint); margin-top:12px;}
+.flash-summary{text-align:center; padding:30px 20px;}
+.flash-summary h4{font-family:var(--font-display); font-size:22px; margin:0 0 8px;}
+
+/* ============ SQL LAB ============ */
+.sql-lab{background:var(--code-bg); border-radius:12px; padding:20px 22px; margin:22px 0;}
+.sql-lab .sl-title{color:#F0F2F6; font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:6px;}
+.sql-lab .sl-desc{color:#9AA4B8; font-size:13.5px; margin-bottom:14px;}
+.sql-input{
+  width:100%; min-height:96px; background:#0C0E14; color:var(--code-text); border:1px solid #262C3A;
+  border-radius:8px; padding:12px 14px; font-family:var(--font-mono); font-size:13.5px; resize:vertical;
+}
+.sql-actions{display:flex; gap:10px; margin:12px 0; align-items:center;}
+.sql-run{
+  background:var(--accent); color:#fff; border:none; padding:9px 20px; border-radius:7px;
+  font-weight:600; font-size:13.5px; cursor:pointer; font-family:var(--font-body);
+}
+.sql-run:hover{background:var(--accent-ink);}
+.sql-run:disabled{opacity:.5; cursor:wait;}
+.sql-status{font-family:var(--font-mono); font-size:12px; color:#9AA4B8;}
+.sql-status.err{color:#F19393;}
+.sql-result{overflow-x:auto; border-radius:8px; background:#0C0E14; margin-top:4px;}
+.sql-result table{background:transparent; font-size:12.8px;}
+.sql-result th{background:#181C27; color:#9DC2FF;}
+.sql-result td{color:var(--code-text); border-top:1px solid #232939;}
+.sql-result tr:nth-child(even) td{background:#161A24;}
+.sql-tasks{margin-top:18px;}
+.sql-task{background:#181C27; border-radius:8px; padding:12px 15px; margin-bottom:8px;}
+.sql-task .st-q{color:#E3E7F0; font-size:13.6px; margin-bottom:6px;}
+.sql-task summary{color:#7FB4FF; font-size:12.5px; cursor:pointer; font-family:var(--font-mono);}
+.sql-task pre{margin:8px 0 0; background:#0C0E14; padding:10px 12px; border-radius:6px; font-size:12.5px; color:var(--code-text); overflow-x:auto;}
+.sql-task .st-use{
+  display:inline-block; margin-top:8px; font-size:12px; color:#9DC2FF; background:#12161F;
+  border:1px solid #262C3A; padding:4px 10px; border-radius:6px; cursor:pointer; font-family:var(--font-mono);
+}
+
+/* ============ ORDERING EXERCISE ============ */
+.order-ex{background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:12px; padding:20px 22px; margin:22px 0; border-top:3px solid var(--accent);}
+.order-ex .oe-title{font-family:var(--font-mono); font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--accent-ink); font-weight:700; margin-bottom:6px;}
+.order-list{list-style:none; margin:14px 0; padding:0; display:flex; flex-direction:column; gap:8px;}
+.order-item{
+  display:flex; align-items:center; gap:12px; background:var(--bg-sunken); border:1.5px solid var(--line-strong);
+  border-radius:8px; padding:10px 14px; font-size:13.8px; cursor:pointer; user-select:none;
+}
+.order-item .oi-badge{
+  width:24px; height:24px; border-radius:50%; background:#fff; border:1.5px solid var(--line-strong);
+  display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-size:12px; flex-shrink:0; color:var(--ink-faint);
+}
+.order-item.picked .oi-badge{background:var(--accent); border-color:var(--accent); color:#fff;}
+.order-item.correct{border-color:var(--ok); background:var(--ok-soft);}
+.order-item.wrong{border-color:#C24949; background:#FBE7E7;}
+.order-actions{display:flex; gap:10px; margin-top:6px;}
+.order-btn{
+  font-weight:600; font-size:13.5px; padding:9px 18px; border-radius:8px; border:1px solid var(--line-strong);
+  background:var(--bg-panel); cursor:pointer;
+}
+.order-btn.primary{background:var(--accent); color:#fff; border-color:var(--accent);}
+.order-result{margin-top:10px; font-size:13.5px; font-weight:600;}
+
+/* ============ TRAINING MODE (interview) ============ */
+.train-toggle{
+  display:inline-flex; align-items:center; gap:8px; background:var(--ink); color:#fff; border:none;
+  padding:9px 16px; border-radius:8px; font-size:13.5px; font-weight:600; cursor:pointer; margin-bottom:18px;
+}
+.train-toggle:hover{background:var(--accent-ink);}
+.train-box{display:none; background:var(--bg-panel); border:1px solid var(--line-strong); border-top:3px solid var(--copper); border-radius:12px; padding:22px; margin-bottom:20px;}
+.train-box.show{display:block;}
+.train-progress{font-family:var(--font-mono); font-size:11.5px; color:var(--ink-faint); margin-bottom:12px; display:flex; justify-content:space-between;}
+.train-q{font-size:16px; font-weight:600; margin-bottom:16px; min-height:44px;}
+.train-answer{background:var(--accent-soft); border-radius:9px; padding:14px 16px; font-size:13.8px; color:var(--ink-soft); margin-bottom:16px; display:none;}
+.train-answer.show{display:block;}
+.train-actions{display:flex; gap:10px; flex-wrap:wrap;}
+
+/* ============ GLOSSARY SEARCH ============ */
+.gloss-search{
+  width:100%; padding:11px 16px; border-radius:9px; border:1.5px solid var(--line-strong);
+  font-size:14.5px; font-family:var(--font-body); margin-bottom:20px; background:var(--bg-panel);
+}
+.gloss-search:focus{outline:none; border-color:var(--accent);}
+.gloss-item.hide{display:none;}
+
+@media (max-width:640px){
+  .legend-grid{grid-template-columns:1fr;}
+  .flashcard-stage{height:230px;}
+}
+</style>
+</head>
+<body>
+<div class="progress-topbar" id="progressTopbar"></div>
+<div class="overlay" id="overlay"></div>
+<div class="shell">
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="mark">СА</div>
+    <h1>Настольная книга системного аналитика</h1>
+    <p>От первого требования до оффера. Термины, нотации, SQL, API — простым языком, с примерами и схемами.</p>
+  </div>
+  <div class="side-progress">
+    <div class="bar"><div class="bar-fill" id="sideBarFill"></div></div>
+    <div class="lbl" id="sideBarLbl">0 / 22 тем изучено</div>
+  </div>
+
+  <nav>
+    <div class="navgroup">
+      <a class="navlink" data-nav href="#intro"><span class="nav-check" data-id="intro" title="Отметить как изученное"></span><span class="num">00</span> Введение</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Профессия</div>
+      <a class="navlink" data-nav href="#role"><span class="nav-check" data-id="role" title="Отметить как изученное"></span><span class="num">01</span> Кто такой СА</a>
+      <a class="navlink" data-nav href="#sdlc"><span class="nav-check" data-id="sdlc" title="Отметить как изученное"></span><span class="num">02</span> SDLC и методологии</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Требования</div>
+      <a class="navlink" data-nav href="#requirements"><span class="nav-check" data-id="requirements" title="Отметить как изученное"></span><span class="num">03</span> Виды требований</a>
+      <a class="navlink" data-nav href="#gathering"><span class="nav-check" data-id="gathering" title="Отметить как изученное"></span><span class="num">04</span> Сбор и валидация</a>
+      <a class="navlink" data-nav href="#artifacts"><span class="nav-check" data-id="artifacts" title="Отметить как изученное"></span><span class="num">05</span> Артефакты: US, UC, ТЗ, SRS</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Моделирование</div>
+      <a class="navlink" data-nav href="#uml"><span class="nav-check" data-id="uml" title="Отметить как изученное"></span><span class="num">06</span> UML-диаграммы</a>
+      <a class="navlink" data-nav href="#bpmn"><span class="nav-check" data-id="bpmn" title="Отметить как изученное"></span><span class="num">07</span> BPMN и процессы</a>
+      <a class="navlink" data-nav href="#er"><span class="nav-check" data-id="er" title="Отметить как изученное"></span><span class="num">08</span> ER-диаграммы</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Данные</div>
+      <a class="navlink" data-nav href="#db"><span class="nav-check" data-id="db" title="Отметить как изученное"></span><span class="num">09</span> Базы данных</a>
+      <a class="navlink" data-nav href="#sql"><span class="nav-check" data-id="sql" title="Отметить как изученное"></span><span class="num">10</span> SQL на практике</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Интеграции</div>
+      <a class="navlink" data-nav href="#api"><span class="nav-check" data-id="api" title="Отметить как изученное"></span><span class="num">11</span> REST API</a>
+      <a class="navlink" data-nav href="#protocols"><span class="nav-check" data-id="protocols" title="Отметить как изученное"></span><span class="num">12</span> SOAP / GraphQL / gRPC</a>
+      <a class="navlink" data-nav href="#auth"><span class="nav-check" data-id="auth" title="Отметить как изученное"></span><span class="num">13</span> Аутентификация и OAuth 2.0</a>
+      <a class="navlink" data-nav href="#async"><span class="nav-check" data-id="async" title="Отметить как изученное"></span><span class="num">14</span> Webhook, очереди, брокеры</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Архитектура</div>
+      <a class="navlink" data-nav href="#architecture"><span class="nav-check" data-id="architecture" title="Отметить как изученное"></span><span class="num">15</span> Монолит и микросервисы</a>
+      <a class="navlink" data-nav href="#nfr"><span class="nav-check" data-id="nfr" title="Отметить как изученное"></span><span class="num">16</span> Надёжность и NFR</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Работа в команде</div>
+      <a class="navlink" data-nav href="#estimation"><span class="nav-check" data-id="estimation" title="Отметить как изученное"></span><span class="num">17</span> Оценка и декомпозиция</a>
+      <a class="navlink" data-nav href="#case"><span class="nav-check" data-id="case" title="Отметить как изученное"></span><span class="num">18</span> Разбор кейса</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navgroup-label">Справочники</div>
+      <a class="navlink" data-nav href="#glossary"><span class="nav-check" data-id="glossary" title="Отметить как изученное"></span><span class="num">19</span> Глоссарий терминов</a>
+      <a class="navlink" data-nav href="#interview"><span class="nav-check" data-id="interview" title="Отметить как изученное"></span><span class="num">20</span> Вопросы на собеседовании</a>
+      <a class="navlink" data-nav href="#checklist"><span class="nav-check" data-id="checklist" title="Отметить как изученное"></span><span class="num">21</span> Чек-лист подготовки</a>
+    </div>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <span class="tb-title">Книга системного аналитика</span>
+    <button class="menu-btn" id="menuBtn" aria-label="Открыть меню"></button>
+  </div>
+
+  <div class="content">
+<section class="hero" id="intro">
+  <div class="eyebrow">Гайд · 21 тема · с диаграммами</div>
+  <h1>Системный анализ — это перевод <em>хаоса требований</em> на язык, понятный и бизнесу, и коду.</h1>
+  <p class="lede">Здесь собраны все темы, которые реально спрашивают на собеседованиях системных/бизнес-аналитиков в 2026 году: методологии, требования, UML и BPMN, SQL, REST/SOAP/GraphQL, интеграции, архитектура и оценка задач. Материал построен на актуальных подборках вопросов с Хабра и практике технических интервью — от простого к сложному, с примерами под конкретные задачи.</p>
+  <div class="stats">
+    <div class="stat"><b>21</b><span>тема — от основ до архитектуры</span></div>
+    <div class="stat"><b>12+</b><span>интерактивных диаграмм</span></div>
+    <div class="stat"><b>150+</b><span>вопросов с собеседований</span></div>
+    <div class="stat"><b>60+</b><span>терминов в глоссарии</span></div>
+  </div>
+</section>
+
+<section class="section" id="role">
+  <div class="sec-head"><span class="sec-num">01</span><h2>Кто такой системный аналитик</h2></div>
+  <p class="sec-sub">Роль, зона ответственности, чем отличается от бизнес-аналитика</p>
+
+  <p>Системный аналитик (СА) — это человек, который стоит между <strong>бизнесом</strong> (который хочет получить результат) и <strong>разработкой</strong> (которая умеет писать код, но не обязана понимать предметную область). Его работа — превратить расплывчатое «хочу, чтобы пользователи могли быстро оформлять заказ» в чёткое описание: какие поля, какие статусы, какие API-вызовы, что происходит при ошибке.</p>
+
+  <p>Ошибка разработчика чаще всего локальна — упал один модуль, тест не прошёл, легко откатить. Ошибка аналитика расходится по всему проекту: попадает в архитектуру, в код, в тесты и в документацию, и стоит значительно дороже, чем один патч. Именно поэтому техническое собеседование СА больше похоже на экзамен по широкому кругу тем, а не на разговор о кейсах.</p>
+
+  <h3 class="sub">Системный vs бизнес-аналитик</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Критерий</th><th>Бизнес-аналитик (BA)</th><th>Системный аналитик (SA)</th></tr>
+      <tr><td>Фокус</td><td>Зачем это нужно бизнесу, какая выгода</td><td>Как это будет работать технически</td></tr>
+      <tr><td>Собеседники</td><td>Заказчик, продукт, стейкхолдеры</td><td>Разработчики, тестировщики, архитекторы</td></tr>
+      <tr><td>Артефакты</td><td>Vision & Scope, бизнес-процессы, KPI</td><td>Use Case, ТЗ, API-контракты, схемы БД</td></tr>
+      <tr><td>Язык</td><td>Термины предметной области</td><td>Термины плюс технические детали (эндпоинты, статусы, БД)</td></tr>
+      <tr><td>Вопрос в фокусе</td><td>«Что и зачем нужно сделать?»</td><td>«Как именно это будет реализовано?»</td></tr>
+    </table>
+  </div>
+  <p>На практике границы размыты: в небольших компаниях один человек закрывает обе роли — такого специалиста иногда называют «фуллстек-аналитиком». Крупные компании чаще разделяют роли по этапам продукта.</p>
+
+  <h3 class="sub">Стейкхолдеры</h3>
+  <p><strong>Стейкхолдер</strong> — любой, кто заинтересован в результате проекта или может на него повлиять: заказчик, product owner, конечные пользователи, служба поддержки, юристы, служба безопасности, смежные команды разработки. Часть работы аналитика — понять, чьи интересы могут конфликтовать (например, дизайнер хочет красивый экран с большим количеством данных, а бэкенд не готов отдавать их быстрее чем за 10 секунд), и найти компромисс, подкреплённый требованиями.</p>
+
+  <h3 class="sub">Артефакты работы аналитика</h3>
+  <p>Артефакт — это любой документ или схема, которую производит аналитик и которой пользуются другие. Типичный набор:</p>
+  <div class="grid cols-3">
+    <div class="card"><h5>Для бизнеса</h5><p>Vision & Scope, бизнес-процессы (BPMN), глоссарий терминов предметной области</p></div>
+    <div class="card"><h5>Для разработки</h5><p>Use Case / User Story, ТЗ, диаграммы последовательности, схемы БД, API-контракты (Swagger/OpenAPI)</p></div>
+    <div class="card"><h5>Для тестирования</h5><p>Критерии приёмки (Acceptance Criteria), таблицы статусов и переходов, edge-кейсы</p></div>
+  </div>
+
+  <div class="callout">
+    <span class="co-label">Частый вопрос на интервью</span>
+    <p>«Какие артефакты вы создаёте и кто ими пользуется?» — интервьюер проверяет, понимаете ли вы, что документ пишется не «для галочки», а под конкретного читателя: разработчику нужны точные контракты данных, тестировщику — критерии приёмки, менеджеру — сроки и риски.</p>
+  </div>
+</section>
+<section class="section" id="sdlc">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Жизненный цикл разработки и методологии</h2></div>
+  <p class="sec-sub">SDLC, Waterfall, Agile, Scrum, Kanban — где здесь аналитик</p>
+
+  <p><strong>SDLC (Software Development Life Cycle)</strong> — жизненный цикл разработки ПО: последовательность этапов, через которые проходит продукт от идеи до эксплуатации и поддержки. Классические этапы: сбор требований → анализ и проектирование → разработка → тестирование → внедрение → поддержка. Разница между методологиями — в том, проходят ли эти этапы один раз последовательно, или циклически, короткими итерациями.</p>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+flowchart LR
+  A[Сбор требований] --> B[Анализ и проектирование] --> C[Разработка] --> D[Тестирование] --> E[Внедрение] --> F[Поддержка]
+  style A fill:#E9EEFC,stroke:#2C57D6,color:#1A1E27
+  style B fill:#E9EEFC,stroke:#2C57D6,color:#1A1E27
+  style C fill:#E9EEFC,stroke:#2C57D6,color:#1A1E27
+  style D fill:#E9EEFC,stroke:#2C57D6,color:#1A1E27
+  style E fill:#E9EEFC,stroke:#2C57D6,color:#1A1E27
+  style F fill:#E9EEFC,stroke:#2C57D6,color:#1A1E27
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 2.1</span><span class="desc">Классические этапы SDLC — «водопадом» проходятся один раз</span></div>
+  </div>
+
+  <h3 class="sub">Waterfall (каскадная модель)</h3>
+  <p>Этапы идут строго последовательно: следующий начинается только после завершения предыдущего. Требования фиксируются в начале и почти не меняются. Подходит для проектов с чётким регламентом (госконтракты, встраиваемые системы, банковский compliance), где цена ошибки в требованиях выше цены медленной адаптации.</p>
+
+  <h3 class="sub">Agile, Scrum, Kanban</h3>
+  <p><strong>Agile</strong> — не методология, а набор ценностей и принципов (гибкость, обратная связь, работающий продукт важнее полной документации). На практике Agile реализуется через конкретные фреймворки — чаще всего Scrum или Kanban.</p>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <h5>Scrum</h5>
+      <p>Работа идёт спринтами фиксированной длины (обычно 1–2 недели). Есть роли: Product Owner, Scrum Master, команда разработки. Ключевые события: Sprint Planning, Daily Standup, Sprint Review, Retrospective. Хорошо работает, когда объём работы предсказуем и команда стабильна.</p>
+    </div>
+    <div class="card">
+      <h5>Kanban</h5>
+      <p>Нет фиксированных спринтов — задачи текут непрерывным потоком по колонкам доски (To Do → In Progress → Review → Done). Три базовых правила: визуализировать поток работ, ограничивать WIP (work in progress) и измерять/оптимизировать цикл выполнения. Хорошо подходит для поддержки и потока неравномерных задач (например, багфиксы, запросы от бизнеса).</p>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Критерий</th><th>Waterfall</th><th>Scrum</th><th>Kanban</th></tr>
+      <tr><td>Требования</td><td>Фиксируются заранее</td><td>Уточняются каждый спринт</td><td>Меняются в любой момент</td></tr>
+      <tr><td>Ритм</td><td>Один большой цикл</td><td>Спринты по 1–2 недели</td><td>Непрерывный поток</td></tr>
+      <tr><td>Роль аналитика</td><td>Пишет полное ТЗ на старте</td><td>Готовит бэклог на 1–2 спринта вперёд</td><td>Готовит задачи «точно в срок»</td></tr>
+      <tr><td>Хорошо для</td><td>Регулируемых, фиксированных проектов</td><td>Продуктовой разработки</td><td>Поддержки, потока заявок</td></tr>
+    </table>
+  </div>
+
+  <h3 class="sub">Где аналитик — главный игрок, а где нет</h3>
+  <p>На этапе <strong>сбора и анализа требований</strong> аналитик — основной драйвер: он общается со стейкхолдерами, формализует нужды бизнеса и передаёт их команде. На этапах <strong>разработки и тестирования</strong> участие обычно опциональное — аналитик подключается для консультаций, уточнения нюансов и приёмки результата. Хороший аналитик держит связь с QA: критерии приёмки и тест-кейсы должны быть согласованы, иначе баг-репорты превращаются в бесконечный пинг-понг «это баг или фича».</p>
+
+  <div class="callout">
+    <span class="co-label">Пример ответа на интервью</span>
+    <p>«Работал по Scrum со спринтами в 2 недели: готовил бэклог на 1–2 спринта вперёд, декомпозировал крупные задачи (эпики) на User Story с критериями приёмки, участвовал в Grooming и Sprint Planning, на Review показывал заказчику готовые сценарии».</p>
+  </div>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"Проект — государственный контракт с жёстко зафиксированным на старте объёмом работ. Какая методология обычно уместнее?","options":["Kanban","Scrum","Waterfall","Agile в любой форме"],"correct":2,"explain":"Строгая фиксация требований на старте и последовательные этапы без итераций — типичный сценарий для Waterfall."},
+    {"q":"Команда поддержки обрабатывает разнородные заявки без предсказуемого объёма — что подходит лучше?","options":["Waterfall","Kanban","Строгий Scrum со спринтами","Ничего из перечисленного"],"correct":1,"explain":"Непрерывный поток задач без фиксированных спринтов — сильная сторона Kanban."},
+    {"q":"Чем Agile отличается от Scrum?","options":["Это синонимы","Agile — набор ценностей и принципов, Scrum — один из конкретных фреймворков, реализующих их","Scrum шире, чем Agile","Agile применим только в IT, а Scrum — везде"],"correct":1,"explain":"Agile — философия/манифест ценностей. Scrum и Kanban — конкретные фреймворки, через которые эти ценности реализуются на практике."}
+  ]'></div>
+</section>
+<section class="section" id="requirements">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Виды требований</h2></div>
+  <p class="sec-sub">Бизнес-, пользовательские, функциональные и нефункциональные требования</p>
+
+  <p>Требование — это утверждение о том, что система должна делать или каким свойством обладать. Требования различают по «уровню зума»: от общей бизнес-цели до конкретной технической детали.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Уровень</th><th>Отвечает на вопрос</th><th>Пример</th></tr>
+      <tr><td><strong>Бизнес-требования</strong></td><td>Зачем это нужно бизнесу?</td><td>«Увеличить конверсию в оформление заказа на 15%»</td></tr>
+      <tr><td><strong>Пользовательские требования</strong></td><td>Что нужно пользователю?</td><td>«Как покупатель, я хочу оформить заказ в один клик»</td></tr>
+      <tr><td><strong>Функциональные требования</strong></td><td>Что именно должна делать система?</td><td>«Система должна отправлять письмо-подтверждение в течение 30 секунд после оплаты»</td></tr>
+      <tr><td><strong>Нефункциональные требования (NFR)</strong></td><td>Каким должно быть поведение системы?</td><td>«95% запросов к API должны обрабатываться быстрее 300 мс»</td></tr>
+    </table>
+  </div>
+
+  <h3 class="sub">Функциональные vs нефункциональные</h3>
+  <p><strong>Функциональные требования (ФТ)</strong> описывают конкретное поведение: что вводит пользователь, что возвращает система, какие правила валидации. <strong>Нефункциональные требования (НФТ)</strong> описывают качество этого поведения: производительность, безопасность, отказоустойчивость, масштабируемость, удобство использования (usability), совместимость. Аналитики часто используют модель качества <strong>ISO 25010</strong> как чек-лист категорий NFR: функциональная пригодность, производительность, совместимость, удобство использования, надёжность, безопасность, сопровождаемость, переносимость.</p>
+
+  <div class="example">
+    <span class="ex-tag">Пример из практики</span>
+    <p>«Пользователь должен иметь возможность восстановить пароль» — функциональное требование. «Письмо восстановления должно приходить не позднее 60 секунд, а ссылка — действовать не дольше 15 минут» — уже нефункциональные ограничения на то же самое функциональное требование.</p>
+  </div>
+
+  <h3 class="sub">Атрибуты качества требования</h3>
+  <p>Хорошее требование должно быть: <strong>однозначным</strong> (нет двойного толкования), <strong>проверяемым</strong> (можно написать тест), <strong>непротиворечивым</strong> (не спорит с другими требованиями), <strong>трассируемым</strong> (видно, откуда оно взялось и что на него влияет), <strong>реализуемым</strong> в рамках бюджета и сроков.</p>
+
+  <h3 class="sub">Приоритизация требований</h3>
+  <div class="grid cols-2">
+    <div class="card">
+      <h5>MoSCoW</h5>
+      <p><strong>M</strong>ust have — без этого релиз не выйдет. <strong>S</strong>hould have — важно, но можно отложить. <strong>C</strong>ould have — приятный бонус. <strong>W</strong>on't have (this time) — сознательно не делаем сейчас.</p>
+    </div>
+    <div class="card">
+      <h5>Kano-модель</h5>
+      <p>Делит требования на: базовые (their отсутствие раздражает, наличие не радует), «производительные» (чем больше — тем довольнее пользователь) и «восхищающие» (неожиданный wow-эффект).</p>
+    </div>
+  </div>
+</section>
+<section class="section" id="gathering">
+  <div class="sec-head"><span class="sec-num">04</span><h2>Сбор, верификация и валидация требований</h2></div>
+  <p class="sec-sub">Методы elicitation и разница между verification и validation</p>
+
+  <h3 class="sub">Способы сбора требований (elicitation)</h3>
+  <div class="grid cols-3">
+    <div class="card"><h5>Интервью</h5><p>Персональный разговор со стейкхолдером. Хорошо для глубоких, но противоречивых зон — можно уточнять на месте.</p></div>
+    <div class="card"><h5>Воркшоп / мозговой штурм</h5><p>Групповая сессия, когда нужно быстро свести мнения нескольких ролей и снять конфликты интересов.</p></div>
+    <div class="card"><h5>Анкетирование</h5><p>Опрос большого числа пользователей — даёт статистику, но не глубину.</p></div>
+    <div class="card"><h5>Наблюдение (shadowing)</h5><p>Аналитик смотрит, как человек реально работает — вскрывает требования, о которых сам пользователь не подумал бы рассказать.</p></div>
+    <div class="card"><h5>Анализ документов</h5><p>Изучение регламентов, существующих ТЗ, логов системы — источник «спрятанных» бизнес-правил.</p></div>
+    <div class="card"><h5>Прототипирование</h5><p>Быстрый макет или кликабельный прототип — стейкхолдер реагирует на конкретику быстрее, чем на текст.</p></div>
+  </div>
+
+  <h3 class="sub">Верификация vs валидация</h3>
+  <p>Это один из самых частых «вопросов на засыпку» на собеседовании — потому что термины звучат похоже, а смысл разный.</p>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th></th><th>Verification (верификация)</th><th>Validation (валидация)</th></tr>
+      <tr><td>Вопрос</td><td>«Мы построили систему <em>правильно</em>?»</td><td>«Мы построили <em>правильную</em> систему?»</td></tr>
+      <tr><td>Проверяет</td><td>Соответствие требований документации, стандартам, друг другу</td><td>Соответствие требований реальным нуждам бизнеса и пользователя</td></tr>
+      <tr><td>Пример действия</td><td>Ревью требований, чек-лист непротиворечивости, статический анализ</td><td>Демонстрация прототипа заказчику, приёмочное тестирование (UAT)</td></tr>
+    </table>
+  </div>
+
+  <div class="callout ok">
+    <span class="co-label">Как запомнить</span>
+    <p>Verification — «сверка по чек-листу» (внутренняя проверка качества документа). Validation — «а действительно ли это нужно пользователю» (внешняя проверка ценности).</p>
+  </div>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"Аналитик сверяет, что все требования в документе пронумерованы и не противоречат друг другу. Это:","options":["Валидация","Верификация","Приоритизация","Elicitation"],"correct":1,"explain":"Проверка соответствия документа внутренним стандартам качества — это верификация."},
+    {"q":"Заказчику показали кликабельный прототип, и он сказал «это не то, что нужно бизнесу». Это выявилось в ходе:","options":["Верификации","Валидации","Нормализации","Декомпозиции"],"correct":1,"explain":"Проверка того, что решение реально соответствует нужде пользователя/бизнеса — это валидация."},
+    {"q":"Какой метод сбора требований лучше всего вскроет то, о чём сам пользователь не догадался бы рассказать?","options":["Анкетирование","Наблюдение (shadowing)","Мозговой штурм","Анализ регламентов"],"correct":1,"explain":"Наблюдение за реальной работой пользователя вскрывает неосознанные привычки и обходные пути, которые не всплывут в опросе."}
+  ]'></div>
+</section>
+<section class="section" id="artifacts">
+  <div class="sec-head"><span class="sec-num">05</span><h2>Артефакты: User Story, Use Case, ТЗ, SRS</h2></div>
+  <p class="sec-sub">Форматы документов и правила их оформления</p>
+
+  <h3 class="sub">User Story</h3>
+  <p>Короткое описание требования с точки зрения пользователя, по шаблону: <em>«Как &lt;роль&gt;, я хочу &lt;действие&gt;, чтобы &lt;ценность&gt;»</em>.</p>
+  <div class="example">
+    <span class="ex-tag">Пример</span>
+    <p>«Как зарегистрированный покупатель, я хочу сохранять товары в избранное, чтобы вернуться к ним позже без повторного поиска».</p>
+  </div>
+  <p>Хорошая User Story проверяется критериями <strong>INVEST</strong>:</p>
+  <div class="tags">
+    <span class="tag">I — Independent (независима)</span>
+    <span class="tag">N — Negotiable (обсуждаема)</span>
+    <span class="tag">V — Valuable (ценна)</span>
+    <span class="tag">E — Estimable (оцениваема)</span>
+    <span class="tag">S — Small (небольшая)</span>
+    <span class="tag">T — Testable (проверяема)</span>
+  </div>
+  <p>К каждой User Story прикладываются <strong>критерии приёмки (Acceptance Criteria)</strong> — часто в формате Given/When/Then:</p>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">Gherkin</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">Given</span> покупатель авторизован и находится на странице товара
+<span class="tok-kw">When</span> он нажимает иконку «избранное»
+<span class="tok-kw">Then</span> товар добавляется в список избранного
+<span class="tok-kw">And</span> иконка меняет состояние на «активна»</code></pre>
+  </div>
+
+  <h3 class="sub">Use Case (вариант использования)</h3>
+  <p>Более формальный формат, чем User Story: описывает не одну фразу, а полный сценарий взаимодействия актора с системой, включая альтернативные и исключительные ветки.</p>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Поле</th><th>Значение</th></tr>
+      <tr><td>Название</td><td>UC-14. Оформление заказа</td></tr>
+      <tr><td>Актор</td><td>Зарегистрированный покупатель</td></tr>
+      <tr><td>Предусловие</td><td>Покупатель авторизован, корзина не пуста</td></tr>
+      <tr><td>Основной поток</td><td>1. Покупатель переходит в корзину.<br>2. Система показывает список товаров и итоговую сумму.<br>3. Покупатель выбирает способ оплаты и подтверждает.<br>4. Система создаёт заказ и отправляет запрос в платёжный сервис.<br>5. Система показывает страницу успешного оформления.</td></tr>
+      <tr><td>Альтернативный поток</td><td>3a. Способ оплаты недоступен → система предлагает выбрать другой.</td></tr>
+      <tr><td>Исключение</td><td>4a. Платёжный сервис не отвечает → заказ переходит в статус «Ожидает оплаты», покупателю показывается уведомление.</td></tr>
+      <tr><td>Постусловие</td><td>Заказ создан со статусом «Оплачен» или «Ожидает оплаты»</td></tr>
+    </table>
+  </div>
+
+  <h3 class="sub">ТЗ / SRS (Software Requirements Specification)</h3>
+  <p>SRS — формализованный документ, который описывает требования к системе целиком: и функциональные, и нефункциональные. В российской практике его аналог часто называют «Техническое задание» (ТЗ) или «Частное техническое задание» (ЧТЗ). Применяется там, где важна юридическая фиксация объёма работ — например, при работе с подрядчиком по договору, где ТЗ становится приложением к контракту.</p>
+  <h4 class="minor">Типовая структура ТЗ / SRS</h4>
+  <ol>
+    <li><strong>Введение</strong> — цель документа, область применения, термины и сокращения (глоссарий).</li>
+    <li><strong>Общее описание</strong> — контекст системы, пользователи, ограничения.</li>
+    <li><strong>Функциональные требования</strong> — по модулям/фичам, обычно со схемами (Use Case, sequence).</li>
+    <li><strong>Требования к интерфейсу</strong> — макеты, поведение элементов, валидации полей.</li>
+    <li><strong>Требования к интеграциям</strong> — с какими системами взаимодействует, по какому протоколу, формат данных.</li>
+    <li><strong>Нефункциональные требования</strong> — производительность, безопасность, доступность.</li>
+    <li><strong>Приложения</strong> — схемы БД, API-контракты, глоссарий, история изменений документа.</li>
+  </ol>
+
+  <h4 class="minor">Разобранный пример: пишем ТЗ по шаблону от начала до конца</h4>
+  <p>Теория выше — это скелет документа. Ниже — как он выглядит, заполненный на конкретной небольшой задаче: <em>«Добавить восстановление пароля по email»</em>. Именно так стоит потренироваться самому: взять любую бытовую фичу и по пунктам заполнить каждый раздел, не пропуская «скучные» пункты вроде ограничений — на практике именно там прячутся вопросы, которые задаст разработчик в первый день спринта.</p>
+
+  <div class="example">
+    <span class="ex-tag">1. Введение</span>
+    <p><strong>Цель:</strong> дать пользователю возможность самостоятельно восстановить доступ к аккаунту без обращения в поддержку.<br>
+    <strong>Область применения:</strong> веб-версия и мобильное приложение интернет-магазина.<br>
+    <strong>Термины:</strong> «Ссылка восстановления» — одноразовая уникальная ссылка со сроком действия 15 минут; «Активная сессия» — сессия, в которой пользователь уже авторизован.</p>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">2. Общее описание</span>
+    <p>Пользователь, забывший пароль, находится на экране входа и не может авторизоваться. Ограничение: функциональность недоступна для аккаунтов, заблокированных службой безопасности — для них должно показываться отдельное сообщение с контактами поддержки, а не форма восстановления.</p>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">3. Функциональные требования (нумеруем для трассируемости)</span>
+    <p><strong>FR-01.</strong> На экране входа должна быть ссылка «Забыли пароль?».<br>
+    <strong>FR-02.</strong> При переходе по ссылке система показывает поле ввода email.<br>
+    <strong>FR-03.</strong> После отправки формы система ищет пользователя с указанным email. Если найден — отправляет письмо со ссылкой восстановления. Если не найден — показывает то же самое сообщение об успехе (см. NFR-03 про безопасность), чтобы не раскрывать факт существования аккаунта.<br>
+    <strong>FR-04.</strong> Переход по ссылке восстановления открывает форму ввода нового пароля.<br>
+    <strong>FR-05.</strong> После установки нового пароля все активные сессии пользователя должны быть завершены принудительно.</p>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">4. Требования к интерфейсу</span>
+    <p>Поле email: обязательное, валидация формата на клиенте. Состояния экрана: пусто → загрузка (спиннер на кнопке) → успех («Если email зарегистрирован, письмо отправлено») → ошибка сети (баннер с кнопкой «Повторить»).</p>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">5. Требования к интеграции</span>
+    <p>Интеграция с Email Service: асинхронно, через очередь событий <code class="inline">PasswordResetRequested</code> (см. раздел <a href="#async">14 — Webhook, очереди, брокеры</a>) — форма не должна «зависать», ожидая ответа почтового сервиса. Формат события: <code class="inline">{ userId, resetToken, expiresAt }</code>.</p>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">6. Нефункциональные требования</span>
+    <p><strong>NFR-01.</strong> Письмо должно быть отправлено в очередь не позднее 2 секунд после отправки формы.<br>
+    <strong>NFR-02.</strong> Ссылка восстановления действует не более 15 минут и одноразова — переход по уже использованной ссылке показывает ошибку.<br>
+    <strong>NFR-03.</strong> Форма не должна раскрывать, зарегистрирован ли email в системе (защита от перебора адресов).</p>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">7. Приложения</span>
+    <p>Sequence-диаграмма процесса, схема таблицы <code class="inline">password_reset_tokens</code> (id, user_id, token_hash, expires_at, used_at), глоссарий, история версий документа.</p>
+  </div>
+
+  <div class="callout ok">
+    <span class="co-label">На что здесь стоит обратить внимание новичку</span>
+    <p>Обратите внимание, что NFR-03 появился не из «общих соображений о безопасности», а из конкретного функционального требования FR-03 — это пример того, как нефункциональное требование часто рождается из вопроса «а что если этим злоупотребят?», заданного к уже написанному функциональному требованию.</p>
+  </div>
+
+  <div class="callout warn">
+    <span class="co-label">Что описать для UI, если спросят на интервью</span>
+    <p>Для каждого экрана: список полей и их типы, обязательность, правила валидации, что происходит при ошибке, состояния экрана (загрузка / пусто / ошибка / успех), какие действия доступны и какие API-вызовы за ними стоят.</p>
+  </div>
+
+  <h4 class="minor">Что должно быть в описании интеграции</h4>
+  <ul>
+    <li>Протокол и формат (REST/JSON, SOAP/XML, gRPC) и адрес (endpoint/WSDL);</li>
+    <li>Способ аутентификации (API key, OAuth2, mTLS);</li>
+    <li>Схема запроса и ответа (пример payload, обязательные поля, типы);</li>
+    <li>Коды ошибок и поведение при их получении;</li>
+    <li>Синхронная это интеграция или асинхронная (через очередь/webhook);</li>
+    <li>Идемпотентность — что произойдёт при повторной отправке того же запроса;</li>
+    <li>SLA — таймауты, retries, что делать при недоступности внешней системы.</li>
+  </ul>
+
+  <h3 class="sub">Правила оформления документации</h3>
+  <ul class="checklist">
+    <li>Один термин — одно значение: используйте глоссарий и не подменяйте синонимами внутри документа</li>
+    <li>Нумеруйте требования уникальными ID (FR-01, NFR-03) — это даёт трассируемость к тест-кейсам</li>
+    <li>Пишите активным залогом: «Система отправляет письмо», а не «Письмо должно быть отправлено кем-то»</li>
+    <li>Каждое требование — проверяемо: если нельзя написать тест, требование сформулировано плохо</li>
+    <li>Ведите историю изменений документа (версия, дата, автор, что изменилось)</li>
+    <li>Разделяйте «что» (требование) и «как» (дизайн решения) — не подменяйте одно другим</li>
+  </ul>
+</section>
+<section class="section" id="uml">
+  <div class="sec-head"><span class="sec-num">06</span><h2>UML-диаграммы</h2></div>
+  <p class="sec-sub">Нотация моделирования — единый язык между аналитиком и разработчиком</p>
+
+  <p><strong>UML (Unified Modeling Language)</strong> — набор нотаций для визуального описания системы. Аналитику на практике реально нужны 4–5 видов диаграмм из полутора десятков существующих в стандарте:</p>
+  <div class="tags">
+    <span class="tag">Use Case — сценарии использования</span>
+    <span class="tag">Class — структура данных</span>
+    <span class="tag">Sequence — порядок взаимодействий во времени</span>
+    <span class="tag">Activity — бизнес-логика/алгоритм</span>
+    <span class="tag">State — жизненный цикл сущности</span>
+  </div>
+
+  <div class="callout warn">
+    <span class="co-label">Почему стоит начать именно отсюда</span>
+    <p>Больше всего путаницы на собеседовании возникает не от того, что кандидат не знает диаграммы, а от того, что он не может объяснить конкретный значок: чем сплошная стрелка отличается от пунктирной, что означает ромб с крестиком, где на диаграмме «или», а где «и». Ниже — полный разбор обозначений, который стоит выучить <em>до</em> того, как переходить к конкретным диаграммам.</p>
+  </div>
+
+  <h3 class="sub">Легенда: как читать стрелки и значки на диаграммах</h3>
+
+  <h4 class="minor">Связи между классами (UML Class Diagram)</h4>
+  <p>Это первое, о чём спотыкаются новички: на вид похожие линии со стрелками означают совершенно разную степень «жёсткости» связи между сущностями.</p>
+  <div class="legend-grid">
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="68" y2="20" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Ассоциация — простая линия</b><span>Обычная связь «знает о» между классами: Customer знает о своих Order. Самая слабая форма связи.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="68" y2="20" stroke="#1A1E27" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M60,14 L70,20 L60,26" fill="none" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Зависимость — пунктир со стрелкой</b><span>Временная связь: один класс использует другой в методе, но не хранит ссылку на него постоянно.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="62" y2="20" stroke="#1A1E27" stroke-width="1.6"/><path d="M62,20 L54,15 L46,20 L54,25 Z" fill="#FFFFFF" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Агрегация — линия с полым ромбом</b><span>«Часть может жить без целого»: Отдел содержит Сотрудников, но при удалении отдела сотрудники не удаляются.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="62" y2="20" stroke="#1A1E27" stroke-width="1.6"/><path d="M62,20 L54,15 L46,20 L54,25 Z" fill="#1A1E27" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Композиция — линия с закрашенным ромбом</b><span>«Часть не может жить без целого»: Order содержит OrderItem — удалили заказ, удалились и его позиции.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="60" y2="20" stroke="#1A1E27" stroke-width="1.6"/><path d="M60,20 L48,13 L48,27 Z" fill="#FFFFFF" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Наследование (обобщение) — линия с полым треугольником</b><span>«Является разновидностью»: класс VipCustomer наследует от Customer, дополняя его своими полями.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><text x="8" y="24" font-size="12" fill="#1A1E27">1</text><line x1="20" y1="20" x2="54" y2="20" stroke="#1A1E27" stroke-width="1.6"/><text x="58" y="24" font-size="12" fill="#1A1E27">*</text></svg></span>
+      <div class="lg-body"><b>Мультипликативность (кратность)</b><span>Числа у концов линии: «1» — ровно один объект, «0..1» — ноль или один, «*» или «0..*» — сколько угодно, «1..*» — один или больше.</span></div>
+    </div>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">Где легко ошибиться</span>
+    <p>Частая ловушка на собеседовании — спутать агрегацию и композицию. Проверочный вопрос себе: «Если удалить контейнер, погибнет ли его содержимое автоматически?» Да — композиция (закрашенный ромб). Нет, оно может существовать отдельно — агрегация (полый ромб).</p>
+  </div>
+
+  <h4 class="minor">Типы сообщений на Sequence Diagram</h4>
+  <p>Второй частый пробел — участники путают, какая стрелка означает «жду ответа», а какая — «выстрелил и пошёл дальше».</p>
+  <div class="legend-grid">
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="62" y2="20" stroke="#2C57D6" stroke-width="1.8"/><path d="M62,20 L52,15 L52,25 Z" fill="#2C57D6"/></svg></span>
+      <div class="lg-body"><b>Синхронный вызов — сплошная линия, закрашенная стрелка</b><span>Отправитель блокируется и ждёт ответа, прежде чем продолжить. Пример: <code class="inline">GET /orders/42</code>.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="62" y2="20" stroke="#2C57D6" stroke-width="1.8"/><path d="M62,20 L52,15 M62,20 L52,25" fill="none" stroke="#2C57D6" stroke-width="1.8"/></svg></span>
+      <div class="lg-body"><b>Асинхронный вызов — сплошная линия, «открытая» стрелка (галочка)</b><span>Отправитель не ждёт ответа и продолжает работу сразу. Пример: публикация события в очередь.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="62" y2="20" stroke="#5C6787" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M62,20 L52,15 M62,20 L52,25" fill="none" stroke="#5C6787" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Возврат (return) — пунктирная линия</b><span>Ответ на синхронный вызов, отправляется обратно вызывающей стороне после обработки.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><rect x="20" y="8" width="34" height="24" rx="3" fill="none" stroke="#5C6787" stroke-width="1.4"/><path d="M46,20 h16 M58,15 l4,5 l-4,5" fill="none" stroke="#5C6787" stroke-width="1.4"/></svg></span>
+      <div class="lg-body"><b>Self-message (себе)</b><span>Стрелка от участника к самому себе — внутренняя обработка без обращения к другим участникам.</span></div>
+    </div>
+  </div>
+
+  <h4 class="minor">Шлюзы BPMN — где «или», а где «и»</h4>
+  <p>Ромб на BPMN-диаграмме — это точка ветвления процесса (шлюз). Значок внутри ромба и определяет логику ветвления — именно это чаще всего спрашивают отдельным вопросом.</p>
+  <div class="legend-grid">
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 50" width="74" height="50"><path d="M37,4 L68,25 L37,46 L6,25 Z" fill="#FFFFFF" stroke="#1A1E27" stroke-width="1.6"/><line x1="29" y1="17" x2="45" y2="33" stroke="#1A1E27" stroke-width="2"/><line x1="45" y1="17" x2="29" y2="33" stroke="#1A1E27" stroke-width="2"/></svg></span>
+      <div class="lg-body"><b>Эксклюзивный шлюз XOR («или / либо-либо»)</b><span>Выбирается ровно одна ветка. Пример: «Документы в порядке?» → либо «да», либо «нет», третьего не дано.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 50" width="74" height="50"><path d="M37,4 L68,25 L37,46 L6,25 Z" fill="#FFFFFF" stroke="#1A1E27" stroke-width="1.6"/><line x1="37" y1="16" x2="37" y2="34" stroke="#1A1E27" stroke-width="2"/><line x1="28" y1="25" x2="46" y2="25" stroke="#1A1E27" stroke-width="2"/></svg></span>
+      <div class="lg-body"><b>Параллельный шлюз AND («и»)</b><span>Выполняются все исходящие ветки одновременно. Пример: после оплаты одновременно запускаются «отправить письмо» и «списать товар со склада».</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 50" width="74" height="50"><path d="M37,4 L68,25 L37,46 L6,25 Z" fill="#FFFFFF" stroke="#1A1E27" stroke-width="1.6"/><circle cx="37" cy="25" r="10" fill="none" stroke="#1A1E27" stroke-width="2"/></svg></span>
+      <div class="lg-body"><b>Включающий шлюз OR («одна или несколько»)</b><span>Может пойти одна ветка, несколько или все сразу — в зависимости от условий. Пример: способ уведомления клиента — SMS и/или email, в любой комбинации.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 50" width="74" height="50"><circle cx="37" cy="25" r="17" fill="none" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Событие начала (тонкий круг)</b><span>Триггер, который запускает процесс: «Заявка получена».</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 50" width="74" height="50"><circle cx="37" cy="25" r="17" fill="none" stroke="#1A1E27" stroke-width="3.2"/></svg></span>
+      <div class="lg-body"><b>Событие конца (жирный круг)</b><span>Финальная точка процесса или одной из его веток.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 50" width="74" height="50"><circle cx="37" cy="25" r="17" fill="none" stroke="#1A1E27" stroke-width="1.6"/><circle cx="37" cy="25" r="12" fill="none" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Промежуточное событие (двойной круг)</b><span>Что-то происходит по ходу процесса, не начиная и не заканчивая его: например, получено сообщение или истёк таймер.</span></div>
+    </div>
+  </div>
+
+  <div class="example">
+    <span class="ex-tag">Проверь себя</span>
+    <p>В разделе <a href="#bpmn">07 BPMN и бизнес-процессы</a> ниже вы увидите готовую диаграмму заявки на кредит — в ней используется именно эксклюзивный шлюз (XOR), потому что документы либо в порядке, либо нет. Дальше там же разобраны примеры и для AND, и для OR.</p>
+  </div>
+
+  <h4 class="minor">Обозначения ER-диаграмм («воронья лапка»)</h4>
+  <div class="legend-grid">
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="60" y2="20" stroke="#1A1E27" stroke-width="1.6"/><line x1="14" y1="12" x2="14" y2="28" stroke="#1A1E27" stroke-width="1.6"/><line x1="20" y1="12" x2="20" y2="28" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Ровно один ( <code class="inline">||</code> )</b><span>Две короткие параллельные чёрточки: «ровно один связанный объект», не больше и не меньше.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="60" y2="20" stroke="#1A1E27" stroke-width="1.6"/><circle cx="18" cy="20" r="6" fill="#FFFFFF" stroke="#1A1E27" stroke-width="1.6"/><line x1="26" y1="12" x2="26" y2="28" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Ноль или один ( <code class="inline">o|</code> )</b><span>Кружок плюс чёрточка: связь необязательна, но если есть — то только одна.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="58" y2="20" stroke="#1A1E27" stroke-width="1.6"/><path d="M58,20 L44,12 M58,20 L44,28 M58,20 L44,20" stroke="#1A1E27" stroke-width="1.6" fill="none"/><line x1="50" y1="12" x2="50" y2="28" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Один или много ( <code class="inline">|{</code> )</b><span>«Воронья лапка» плюс чёрточка: минимум один связанный объект, а дальше — сколько угодно.</span></div>
+    </div>
+    <div class="legend-card">
+      <span class="lg-icon"><svg viewBox="0 0 74 40" width="74" height="40"><line x1="6" y1="20" x2="56" y2="20" stroke="#1A1E27" stroke-width="1.6"/><path d="M56,20 L42,12 M56,20 L42,28 M56,20 L42,20" stroke="#1A1E27" stroke-width="1.6" fill="none"/><circle cx="38" cy="20" r="6" fill="#FFFFFF" stroke="#1A1E27" stroke-width="1.6"/></svg></span>
+      <div class="lg-body"><b>Ноль или много ( <code class="inline">o{</code> )</b><span>«Воронья лапка» плюс кружок: связи может не быть вовсе, а может быть сколько угодно.</span></div>
+    </div>
+  </div>
+  <p>В коде ER-диаграмм (mermaid) это записывается как комбинация символов у каждого конца связи, например <code class="inline">CUSTOMER ||--o{ ORDER</code> читается «один Customer — к нулю-или-многим Order».</p>
+
+  <h3 class="sub">Диаграмма прецедентов (Use Case Diagram)</h3>
+  <p>Показывает, кто (актор) и что может делать в системе — на уровне «что», а не «как». Не описывает порядок действий, только границы возможностей.</p>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" class="svg-actor">
+        <!-- actor left -->
+        <g transform="translate(50,120)">
+          <circle cx="0" cy="0" r="12" fill="none" stroke="#2C57D6" stroke-width="2.5"/>
+          <line x1="0" y1="12" x2="0" y2="55" stroke="#2C57D6" stroke-width="2.5"/>
+          <line x1="-22" y1="28" x2="22" y2="28" stroke="#2C57D6" stroke-width="2.5"/>
+          <line x1="0" y1="55" x2="-18" y2="90" stroke="#2C57D6" stroke-width="2.5"/>
+          <line x1="0" y1="55" x2="18" y2="90" stroke="#2C57D6" stroke-width="2.5"/>
+          <text x="0" y="112" text-anchor="middle" font-size="12" fill="#1A1E27" font-weight="600">Покупатель</text>
+        </g>
+        <!-- system boundary -->
+        <rect x="180" y="20" width="420" height="260" rx="8" fill="#FFFFFF" stroke="#2C57D6" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="390" y="42" text-anchor="middle" font-size="12" fill="#2C57D6" font-weight="700">Интернет-магазин</text>
+        <!-- use cases -->
+        <ellipse cx="330" cy="90" rx="95" ry="26" fill="#E9EEFC" stroke="#2C57D6" stroke-width="1.5"/>
+        <text x="330" y="94" text-anchor="middle" font-size="12" fill="#1A1E27">Просмотреть каталог</text>
+        <ellipse cx="330" cy="150" rx="95" ry="26" fill="#E9EEFC" stroke="#2C57D6" stroke-width="1.5"/>
+        <text x="330" y="154" text-anchor="middle" font-size="12" fill="#1A1E27">Оформить заказ</text>
+        <ellipse cx="330" cy="210" rx="95" ry="26" fill="#E9EEFC" stroke="#2C57D6" stroke-width="1.5"/>
+        <text x="330" y="214" text-anchor="middle" font-size="12" fill="#1A1E27">Оплатить онлайн</text>
+        <ellipse cx="520" cy="150" rx="90" ry="26" fill="#F7E9DC" stroke="#B4632A" stroke-width="1.5"/>
+        <text x="520" y="146" text-anchor="middle" font-size="11.5" fill="#1A1E27">Проверить платёж</text>
+        <text x="520" y="160" text-anchor="middle" font-size="10" fill="#B4632A">«include»</text>
+        <!-- connections -->
+        <line x1="70" y1="120" x2="238" y2="92" stroke="#4C5464" stroke-width="1.3"/>
+        <line x1="70" y1="130" x2="238" y2="150" stroke="#4C5464" stroke-width="1.3"/>
+        <line x1="70" y1="145" x2="238" y2="205" stroke="#4C5464" stroke-width="1.3"/>
+        <line x1="425" y1="155" x2="432" y2="152" stroke="#B4632A" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#B4632A"/></marker>
+        </defs>
+      </svg>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 6.1</span><span class="desc">Use Case: актор «Покупатель», три прецедента, «Оплатить онлайн» включает «Проверить платёж»</span></div>
+  </div>
+
+  <p>Связи между прецедентами: <code class="inline">&laquo;include&raquo;</code> — обязательное включение подсценария (оплата всегда проверяет платёж), <code class="inline">&laquo;extend&raquo;</code> — опциональное расширение (например, «Применить промокод» расширяет «Оформить заказ», но не обязательно).</p>
+</section>
+<section class="section" style="border-bottom:none; padding-top:0;">
+  <h3 class="sub">Диаграмма классов (Class Diagram)</h3>
+  <p>Показывает сущности предметной области, их атрибуты и связи между собой. Для аналитика — черновик будущей структуры данных, который потом превращается в схему БД.</p>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+classDiagram
+  class Customer {
+    +int id
+    +string name
+    +string email
+    +placeOrder()
+  }
+  class Order {
+    +int id
+    +date createdAt
+    +string status
+    +calcTotal()
+  }
+  class OrderItem {
+    +int quantity
+    +decimal price
+  }
+  class Product {
+    +int id
+    +string title
+    +decimal price
+  }
+  Customer "1" --> "0..*" Order : оформляет
+  Order "1" --> "1..*" OrderItem : содержит
+  OrderItem "0..*" --> "1" Product : ссылается на
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 6.2</span><span class="desc">Class Diagram: покупатель, заказ, позиции заказа, товар</span></div>
+  </div>
+
+  <h3 class="sub">Диаграмма последовательности (Sequence Diagram)</h3>
+  <p>Показывает обмен сообщениями между участниками во времени — читается сверху вниз. Это рабочий инструмент для описания API-интеграций: кто кому что отправляет и в каком порядке.</p>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+sequenceDiagram
+  participant U as Пользователь
+  participant F as Frontend
+  participant A as Auth Service
+  participant US as User Service
+  participant Q as Очередь сообщений
+  participant M as Email Service
+
+  U->>F: Заполняет форму регистрации
+  F->>A: POST /auth/register
+  A->>US: Создать профиль пользователя
+  US-->>A: 201 Created (userId)
+  A->>Q: Событие UserRegistered
+  A-->>F: 201 Created + токен
+  F-->>U: «Регистрация прошла успешно»
+  Q-->>M: UserRegistered (асинхронно)
+  M->>M: Отправка письма-подтверждения
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 6.3</span><span class="desc">Регистрация: письмо отправляется асинхронно, чтобы не блокировать ответ пользователю</span></div>
+  </div>
+
+  <div class="callout">
+    <span class="co-label">Почему письмо — асинхронно</span>
+    <p>Если Email-сервис недоступен, синхронный вызов «подвесит» весь процесс регистрации. Решение аналитика: регистрация не должна зависеть от почты — событие кладём в очередь, пользователь получает успешный ответ сразу, а письмо уходит, когда сервис снова доступен (с retry-политикой).</p>
+  </div>
+
+  <h3 class="sub">Диаграмма деятельности (Activity Diagram)</h3>
+  <p>Описывает алгоритм или бизнес-процесс: последовательность действий, точки принятия решений, параллельные ветки. По сути — блок-схема в нотации UML, часто пересекается по смыслу с BPMN.</p>
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+flowchart TD
+  Start([Начало]) --> Check{Товар в наличии?}
+  Check -- Да --> Reserve[Зарезервировать товар]
+  Check -- Нет --> Notify[Уведомить об отсутствии]
+  Reserve --> Pay{Оплата прошла?}
+  Pay -- Да --> Confirm[Подтвердить заказ]
+  Pay -- Нет --> Cancel[Отменить резерв]
+  Confirm --> End([Конец])
+  Cancel --> End
+  Notify --> End
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 6.4</span><span class="desc">Activity Diagram: логика резервирования товара при заказе</span></div>
+  </div>
+
+  <h3 class="sub">Диаграмма состояний (State Machine Diagram)</h3>
+  <p>Показывает, через какие статусы проходит одна сущность (например, заказ) и какие события переводят её из одного состояния в другое. Это must-have для любой сущности со статусной моделью — аналитик обязан явно описать все переходы, включая «нельзя вернуться из Delivered в Created».</p>
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+stateDiagram-v2
+  [*] --> Created: заказ создан
+  Created --> AwaitingPayment: отправлен на оплату
+  AwaitingPayment --> Paid: оплата подтверждена
+  AwaitingPayment --> Cancelled: таймаут оплаты
+  Paid --> Shipped: передан в доставку
+  Shipped --> Delivered: получен клиентом
+  Paid --> Cancelled: отмена по запросу клиента
+  Cancelled --> [*]
+  Delivered --> [*]
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 6.5</span><span class="desc">State Machine: жизненный цикл заказа</span></div>
+  </div>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"На диаграмме классов Отдел связан с Сотрудником полым (незакрашенным) ромбом. Что это значит?","options":["Композиция — сотрудник не может существовать без отдела","Агрегация — сотрудник может существовать и вне этого отдела","Наследование — сотрудник это разновидность отдела","Простая ассоциация без особого смысла"],"correct":1,"explain":"Полый ромб — агрегация: часть (Сотрудник) может жить независимо от целого (Отдел)."},
+    {"q":"Какая диаграмма UML лучше всего подходит, чтобы показать все статусы заказа и переходы между ними?","options":["Use Case Diagram","Sequence Diagram","State Machine Diagram","Class Diagram"],"correct":2,"explain":"Диаграмма состояний как раз создана для описания жизненного цикла одной сущности через статусы и переходы."},
+    {"q":"На Use Case диаграмме прецедент «Оплатить онлайн» связан с «Проверить платёж» пунктирной стрелкой с подписью «include». Что это означает?","options":["«Проверить платёж» — опциональное расширение, может не выполняться","«Проверить платёж» выполняется всегда как часть «Оплатить онлайн»","Это ошибка в диаграмме — так не бывает","Актор может выбрать любой из двух прецедентов"],"correct":1,"explain":"«Include» — обязательное включение: подсценарий выполняется каждый раз как неотъемлемая часть основного."}
+  ]'></div>
+</section>
+<section class="section" id="bpmn">
+  <div class="sec-head"><span class="sec-num">07</span><h2>BPMN и бизнес-процессы</h2></div>
+  <p class="sec-sub">Нотация моделирования процессов между несколькими участниками</p>
+
+  <p><strong>BPMN (Business Process Model and Notation)</strong> — нотация для описания бизнес-процессов, в которых участвует несколько ролей/систем. В отличие от UML Activity, BPMN явно делит процесс на <strong>дорожки (swimlanes)</strong> — кто за какой шаг отвечает — и различает типы событий и шлюзов.</p>
+
+  <div class="grid cols-3">
+    <div class="card"><h5>События (Events)</h5><p>Круг — что-то произошло: начало, промежуточное событие, конец процесса. Например, «Заявка получена», «Таймаут истёк».</p></div>
+    <div class="card"><h5>Задачи (Tasks)</h5><p>Прямоугольник со скруглёнными углами — конкретное действие: «Проверить документы», «Отправить SMS».</p></div>
+    <div class="card"><h5>Шлюзы (Gateways)</h5><p>Ромб — точка ветвления: эксклюзивный (XOR, ровно одна ветка), параллельный (AND, все ветки), включающий (OR, одна или несколько).</p></div>
+  </div>
+
+  <p>Пример: обработка заявки на кредит с тремя участниками — клиент, менеджер, служба безопасности.</p>
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+flowchart TD
+  subgraph L1["Дорожка: Клиент"]
+    A([Подать заявку])
+  end
+  subgraph L2["Дорожка: Менеджер"]
+    B[Проверить комплектность документов]
+    C{Документы в порядке?}
+    F[Сообщить клиенту решение]
+  end
+  subgraph L3["Дорожка: Служба безопасности"]
+    D[Проверить кредитную историю]
+    E{Риск приемлем?}
+  end
+  A --> B --> C
+  C -- Нет --> A
+  C -- Да --> D --> E
+  E -- Да --> F
+  E -- Нет --> F
+  F --> Z([Конец])
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 7.1</span><span class="desc">BPMN-подобная схема с тремя дорожками ответственности</span></div>
+  </div>
+  <p><strong>Простыми словами:</strong> здесь использован только один тип шлюза — эксклюзивный (XOR), потому что в обеих развилках ответ жёстко «или/или»: документы либо в порядке, либо нет; риск либо приемлем, либо нет. Ниже разберём, чем от него отличаются параллельный (AND) и включающий (OR) шлюзы — это то, что реально спрашивают отдельным вопросом на собеседовании, потому что на одной диаграмме с XOR разницу не увидеть.</p>
+
+  <h3 class="sub">Параллельный шлюз (AND) — когда происходит всё и сразу</h3>
+  <p><strong>Определение:</strong> AND-шлюз (ромб с плюсом внутри) не выбирает ветку — он открывает <em>все</em> исходящие пути одновременно, и процесс не может продолжиться дальше точки слияния, пока не завершатся все параллельные ветки.</p>
+  <div class="example">
+    <span class="ex-tag">Пример</span>
+    <p>После успешной оплаты заказа должны одновременно произойти три независимых действия: списать товар со склада, отправить письмо с чеком и начислить бонусные баллы. Ни одно из них не зависит от другого — значит, это не последовательность, а параллельный шлюз.</p>
+  </div>
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+flowchart TD
+  A([Оплата подтверждена]) --> G1{{"+"}}
+  G1 --> B[Списать товар со склада]
+  G1 --> C[Отправить письмо с чеком]
+  G1 --> D[Начислить бонусные баллы]
+  B --> G2{{"+"}}
+  C --> G2
+  D --> G2
+  G2 --> Z([Заказ обработан])
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 7.2</span><span class="desc">AND-шлюз: три ветки запускаются одновременно и «сходятся» вторым AND-шлюзом, ожидая завершения всех трёх</span></div>
+  </div>
+  <p><strong>Частая ошибка новичка:</strong> забыть про «шлюз слияния» (второй AND на схеме). Если после параллельных задач нужно выполнить общий следующий шаг (например, «показать клиенту подтверждение»), процесс должен явно дождаться завершения всех веток, а не продолжаться после первой закончившейся.</p>
+
+  <h3 class="sub">Включающий шлюз (OR) — когда «одна или несколько, а не строго все»</h3>
+  <p><strong>Определение:</strong> OR-шлюз (ромб с кружком внутри) — самый нестрогий из трёх: активируется одна, несколько или сразу все ветки, в зависимости от условий на каждой из них. Это единственный шлюз, где количество запущенных веток заранее не фиксировано.</p>
+  <div class="example">
+    <span class="ex-tag">Пример</span>
+    <p>Клиент в настройках указал способ уведомлений: может быть выбран SMS, email, оба сразу или push-уведомление в приложении в любой комбинации. Система должна отправить именно те каналы, которые включены — от одного до всех сразу.</p>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Шлюз</th><th>Сколько веток выполняется</th><th>Пример вопроса на диаграмме</th></tr>
+      <tr><td>XOR (эксклюзивный)</td><td>Ровно одна</td><td>«Оплата картой или наличными?»</td></tr>
+      <tr><td>AND (параллельный)</td><td>Все, всегда</td><td>«Одновременно списать товар, отправить чек, начислить бонусы»</td></tr>
+      <tr><td>OR (включающий)</td><td>От одной до всех — зависит от условий</td><td>«Отправить уведомление по включённым каналам: SMS и/или email»</td></tr>
+    </table>
+  </div>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"На схеме нужно отразить: «после подтверждения заказа одновременно и всегда выполняются три независимых действия». Какой шлюз используем?","options":["XOR — эксклюзивный","AND — параллельный","OR — включающий","Шлюз здесь не нужен"],"correct":1,"explain":"Все три действия происходят вместе и всегда — это признак параллельного (AND) шлюза."},
+    {"q":"Клиент может выбрать любую комбинацию способов доставки уведомлений — от одного канала до всех сразу. Какой шлюз это описывает?","options":["XOR","AND","OR","Ни один из перечисленных"],"correct":2,"explain":"Переменное число веток (от одной до всех) — это как раз признак включающего (OR) шлюза."},
+    {"q":"Чем принципиально отличается XOR от AND?","options":["Ничем, это одно и то же","XOR выбирает одну ветку, AND запускает все","AND медленнее XOR","XOR используется только в UML, а AND — только в BPMN"],"correct":1,"explain":"XOR — «или/или», выбирается ровно одна ветка. AND — «и/и», выполняются все ветки одновременно."}
+  ]'></div>
+
+  <h3 class="sub">IDEF0 — кратко</h3>
+  <p><strong>IDEF0</strong> — более старая нотация функционального моделирования, где каждый блок процесса описывается через 4 стороны: <strong>вход</strong> (что потребляется), <strong>выход</strong> (результат), <strong>управление</strong> (по каким правилам/регламентам) и <strong>механизм</strong> (кто/что выполняет). Встречается реже BPMN, но иногда спрашивают на собеседовании как «а чем IDEF0 отличается от BPMN» — короткий ответ: IDEF0 описывает функции и их иерархическую декомпозицию, а BPMN — потоки исполнения процесса во времени.</p>
+</section>
+
+<section class="section" id="er">
+  <div class="sec-head"><span class="sec-num">08</span><h2>ER-диаграммы</h2></div>
+  <p class="sec-sub">Модель «сущность-связь» — мост между требованиями и структурой БД</p>
+
+  <p><strong>ER-диаграмма (Entity-Relationship)</strong> показывает сущности предметной области, их атрибуты и типы связей между ними: один-к-одному (1:1), один-ко-многим (1:N), многие-ко-многим (N:M). Это прямой предшественник физической схемы базы данных.</p>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+erDiagram
+  CUSTOMER ||--o{ ORDER : "оформляет"
+  ORDER ||--|{ ORDER_ITEM : "содержит"
+  PRODUCT ||--o{ ORDER_ITEM : "входит в"
+  CUSTOMER {
+    int id PK
+    string email
+    string name
+  }
+  ORDER {
+    int id PK
+    int customer_id FK
+    string status
+    date created_at
+  }
+  ORDER_ITEM {
+    int id PK
+    int order_id FK
+    int product_id FK
+    int quantity
+  }
+  PRODUCT {
+    int id PK
+    string title
+    decimal price
+  }
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 8.1</span><span class="desc">ER-диаграмма интернет-магазина: связь 1:N между Customer и Order, N:M между Order и Product через Order_Item</span></div>
+  </div>
+
+  <p>Обозначения связей (нотация «вороньей лапки»): <code class="inline">||--o{</code> читается как «один — к нулю или многим», <code class="inline">||--|{</code> — «один — к одному или многим». Это то, что интервьюер ожидает увидеть, когда просит «нарисовать связь между таблицами на доске».</p>
+</section>
+<section class="section" id="db">
+  <div class="sec-head"><span class="sec-num">09</span><h2>Базы данных: основы</h2></div>
+  <p class="sec-sub">Реляционная модель, ключи, нормализация, транзакции</p>
+
+  <p><strong>База данных</strong> — организованное хранилище данных. <strong>Реляционная БД</strong> (PostgreSQL, MySQL, MS SQL) хранит данные в таблицах со строгой схемой и связями между таблицами через ключи. <strong>Нереляционная (NoSQL)</strong> БД (MongoDB, Redis, Cassandra) жертвует строгой схемой и связями ради гибкости и горизонтального масштабирования.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Тип NoSQL</th><th>Модель данных</th><th>Когда уместна</th></tr>
+      <tr><td>Документная (MongoDB)</td><td>JSON-подобные документы</td><td>Гибкая, часто меняющаяся структура данных</td></tr>
+      <tr><td>Key-Value (Redis)</td><td>Пары ключ-значение</td><td>Кэш, сессии, счётчики, очень быстрый доступ</td></tr>
+      <tr><td>Колоночная (Cassandra)</td><td>Данные по колонкам</td><td>Огромные объёмы, аналитика, высокая нагрузка на запись</td></tr>
+      <tr><td>Графовая (Neo4j)</td><td>Узлы и рёбра</td><td>Социальный граф, рекомендации, сложные связи между сущностями</td></tr>
+    </table>
+  </div>
+
+  <h3 class="sub">Ключи и связи</h3>
+  <ul>
+    <li><strong>Первичный ключ (PK)</strong> — уникально идентифицирует строку в таблице.</li>
+    <li><strong>Внешний ключ (FK)</strong> — ссылается на первичный ключ другой таблицы, обеспечивая целостность связи.</li>
+    <li><strong>Составной ключ</strong> — уникальность определяется комбинацией нескольких полей (например, связующая таблица для N:M).</li>
+  </ul>
+
+  <h3 class="sub">Нормализация</h3>
+  <p>Процесс избавления таблиц от избыточности данных и аномалий при обновлении. На собеседовании обычно спрашивают первые три нормальные формы:</p>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Форма</th><th>Требование</th></tr>
+      <tr><td>1НФ</td><td>Каждое поле атомарно (нет списков/массивов в одной ячейке), нет повторяющихся групп колонок</td></tr>
+      <tr><td>2НФ</td><td>1НФ + каждое неключевое поле зависит от <em>всего</em> первичного ключа, а не от его части</td></tr>
+      <tr><td>3НФ</td><td>2НФ + нет транзитивных зависимостей (неключевое поле не зависит от другого неключевого поля)</td></tr>
+    </table>
+  </div>
+  <div class="callout">
+    <span class="co-label">Зачем аналитику это знать</span>
+    <p>На практике аналитик редко проектирует схему БД с нуля до 3НФ вручную, но обязан понимать компромисс: денормализация (намеренное дублирование данных) ускоряет чтение, но усложняет обновление и создаёт риск рассинхронизации — это осознанное архитектурное решение, а не ошибка.</p>
+  </div>
+
+  <h3 class="sub">Транзакции и ACID</h3>
+  <p>Транзакция — группа операций, которая должна выполниться целиком либо не выполниться вовсе. Свойства ACID:</p>
+  <div class="grid cols-2">
+    <div class="card"><h5>Atomicity (атомарность)</h5><p>Все шаги транзакции выполняются как одна неделимая операция — либо все, либо ни одного.</p></div>
+    <div class="card"><h5>Consistency (согласованность)</h5><p>После транзакции данные остаются в валидном состоянии согласно всем ограничениям.</p></div>
+    <div class="card"><h5>Isolation (изолированность)</h5><p>Параллельные транзакции не видят промежуточных результатов друг друга.</p></div>
+    <div class="card"><h5>Durability (долговечность)</h5><p>После успешного завершения результат сохраняется даже при сбое системы.</p></div>
+  </div>
+</section>
+<section class="section" id="sql">
+  <div class="sec-head"><span class="sec-num">10</span><h2>SQL на практике</h2></div>
+  <p class="sec-sub">Базовые запросы, JOIN, агрегации, индексы — с примерами по схеме магазина</p>
+
+  <p>Дальше используем схему из <a href="#er">ER-диаграммы</a> выше: <code class="inline">customer</code>, <code class="inline">order</code>, <code class="inline">order_item</code>, <code class="inline">product</code>.</p>
+
+  <div class="sql-lab" id="sqlLab">
+    <div class="sl-title">Живая песочница · настоящая база данных в браузере</div>
+    <p class="sl-desc">Ниже реально работающая SQLite-база с данными магазина. Меняйте запрос и жмите «Выполнить» — теория выше сразу проверяется на практике. Схема: <code class="inline" style="background:#1E2432;color:#9DC2FF;">customer(id, name, email)</code>, <code class="inline" style="background:#1E2432;color:#9DC2FF;">product(id, title, price)</code>, <code class="inline" style="background:#1E2432;color:#9DC2FF;">orders(id, customer_id, status, created_at)</code>, <code class="inline" style="background:#1E2432;color:#9DC2FF;">order_item(id, order_id, product_id, quantity)</code>. Таблица заказов здесь называется <code class="inline" style="background:#1E2432;color:#9DC2FF;">orders</code> без кавычек — слово <code class="inline" style="background:#1E2432;color:#9DC2FF;">order</code> зарезервировано в SQL.</p>
+    <textarea class="sql-input" id="sqlInput">SELECT c.name, o.id AS order_id, o.status
+FROM customer c
+JOIN orders o ON o.customer_id = c.id
+ORDER BY o.id;</textarea>
+    <div class="sql-actions">
+      <button class="sql-run" id="sqlRunBtn" disabled>Загрузка движка…</button>
+      <span class="sql-status" id="sqlStatus">Инициализация SQLite (sql.js)…</span>
+    </div>
+    <div class="sql-result" id="sqlResult"></div>
+
+    <div class="sql-tasks">
+      <div class="sql-task">
+        <div class="st-q">Задача 1. Найдите всех клиентов, у которых нет ни одного заказа.</div>
+        <details><summary>Показать решение</summary><pre>SELECT c.name
+FROM customer c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;</pre></details>
+        <button class="st-use" data-sql="SELECT c.name
+FROM customer c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;">Вставить в песочницу →</button>
+      </div>
+      <div class="sql-task">
+        <div class="st-q">Задача 2. Посчитайте сумму каждого заказа (quantity × price).</div>
+        <details><summary>Показать решение</summary><pre>SELECT o.id AS order_id, SUM(oi.quantity * p.price) AS total
+FROM orders o
+JOIN order_item oi ON oi.order_id = o.id
+JOIN product p ON p.id = oi.product_id
+GROUP BY o.id;</pre></details>
+        <button class="st-use" data-sql="SELECT o.id AS order_id, SUM(oi.quantity * p.price) AS total
+FROM orders o
+JOIN order_item oi ON oi.order_id = o.id
+JOIN product p ON p.id = oi.product_id
+GROUP BY o.id;">Вставить в песочницу →</button>
+      </div>
+      <div class="sql-task">
+        <div class="st-q">Задача 3. Найдите товары, которые ни разу не заказывали.</div>
+        <details><summary>Показать решение</summary><pre>SELECT p.title
+FROM product p
+LEFT JOIN order_item oi ON oi.product_id = p.id
+WHERE oi.id IS NULL;</pre></details>
+        <button class="st-use" data-sql="SELECT p.title
+FROM product p
+LEFT JOIN order_item oi ON oi.product_id = p.id
+WHERE oi.id IS NULL;">Вставить в песочницу →</button>
+      </div>
+      <div class="sql-task">
+        <div class="st-q">Задача 4. Выведите клиентов, у которых больше одного заказа (используйте HAVING).</div>
+        <details><summary>Показать решение</summary><pre>SELECT customer_id, COUNT(*) AS orders_count
+FROM orders
+GROUP BY customer_id
+HAVING COUNT(*) > 1;</pre></details>
+        <button class="st-use" data-sql="SELECT customer_id, COUNT(*) AS orders_count
+FROM orders
+GROUP BY customer_id
+HAVING COUNT(*) > 1;">Вставить в песочницу →</button>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sub">SELECT, WHERE, ORDER BY</h3>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">SQL</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">SELECT</span> id, name, email
+<span class="tok-kw">FROM</span> customer
+<span class="tok-kw">WHERE</span> created_at &gt;= <span class="tok-str">'2026-01-01'</span>
+<span class="tok-kw">ORDER BY</span> created_at <span class="tok-kw">DESC</span>
+<span class="tok-kw">LIMIT</span> 20<span class="tok-punc">;</span></code></pre>
+  </div>
+  <p>Вернёт 20 самых новых клиентов, зарегистрированных с начала 2026 года.</p>
+
+  <h3 class="sub">JOIN — соединение таблиц</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Тип</th><th>Что возвращает</th></tr>
+      <tr><td><code class="inline">INNER JOIN</code></td><td>Только строки, у которых есть совпадение в обеих таблицах</td></tr>
+      <tr><td><code class="inline">LEFT JOIN</code></td><td>Все строки левой таблицы + совпадения справа (или NULL, если совпадений нет)</td></tr>
+      <tr><td><code class="inline">RIGHT JOIN</code></td><td>Зеркально LEFT JOIN — все строки правой таблицы</td></tr>
+      <tr><td><code class="inline">FULL OUTER JOIN</code></td><td>Все строки из обеих таблиц, несовпавшие поля — NULL</td></tr>
+    </table>
+  </div>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">SQL — заказы клиента с суммой</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">SELECT</span>
+  c.name,
+  o.id <span class="tok-kw">AS</span> order_id,
+  o.status,
+  <span class="tok-fn">SUM</span>(oi.quantity * p.price) <span class="tok-kw">AS</span> total
+<span class="tok-kw">FROM</span> customer c
+<span class="tok-kw">INNER JOIN</span> "order" o <span class="tok-kw">ON</span> o.customer_id = c.id
+<span class="tok-kw">INNER JOIN</span> order_item oi <span class="tok-kw">ON</span> oi.order_id = o.id
+<span class="tok-kw">INNER JOIN</span> product p <span class="tok-kw">ON</span> p.id = oi.product_id
+<span class="tok-kw">WHERE</span> c.id = 42
+<span class="tok-kw">GROUP BY</span> c.name, o.id, o.status
+<span class="tok-kw">ORDER BY</span> o.id<span class="tok-punc">;</span></code></pre>
+  </div>
+
+  <h3 class="sub">Агрегатные функции и GROUP BY / HAVING</h3>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">SQL — клиенты с заказами больше 3</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">SELECT</span> customer_id, <span class="tok-fn">COUNT</span>(*) <span class="tok-kw">AS</span> orders_count
+<span class="tok-kw">FROM</span> "order"
+<span class="tok-kw">GROUP BY</span> customer_id
+<span class="tok-kw">HAVING</span> <span class="tok-fn">COUNT</span>(*) &gt; 3
+<span class="tok-kw">ORDER BY</span> orders_count <span class="tok-kw">DESC</span><span class="tok-punc">;</span></code></pre>
+  </div>
+  <p><code class="inline">WHERE</code> фильтрует строки <em>до</em> группировки, <code class="inline">HAVING</code> — <em>после</em>: если нужно отфильтровать по результату агрегатной функции (например, «COUNT больше 3»), это всегда <code class="inline">HAVING</code>.</p>
+
+  <h3 class="sub">Подзапросы и оконные функции</h3>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">SQL — ранг заказа клиента по сумме</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">SELECT</span>
+  order_id,
+  total,
+  <span class="tok-fn">RANK</span>() <span class="tok-kw">OVER</span> (<span class="tok-kw">PARTITION BY</span> customer_id <span class="tok-kw">ORDER BY</span> total <span class="tok-kw">DESC</span>) <span class="tok-kw">AS</span> rank_by_customer
+<span class="tok-kw">FROM</span> order_totals<span class="tok-punc">;</span></code></pre>
+  </div>
+  <p>Оконная функция считает ранг <em>внутри группы</em> (здесь — внутри заказов одного клиента), не схлопывая строки в одну, в отличие от <code class="inline">GROUP BY</code>.</p>
+
+  <h3 class="sub">Индексы</h3>
+  <p>Индекс — структура (обычно B-Tree), которая ускоряет поиск строк по значению колонки — ценой места на диске и небольшого замедления записи (индекс тоже нужно обновлять). Индексируют колонки, по которым часто ищут или соединяют таблицы (<code class="inline">WHERE</code>, <code class="inline">JOIN ON</code>), но не стоит индексировать всё подряд — это компромисс, а не бесплатное ускорение.</p>
+
+  <h3 class="sub">DDL vs DML</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>DDL (Data Definition)</th><th>DML (Data Manipulation)</th></tr>
+      <tr><td><code class="inline">CREATE TABLE</code>, <code class="inline">ALTER TABLE</code>, <code class="inline">DROP TABLE</code></td><td><code class="inline">SELECT</code>, <code class="inline">INSERT</code>, <code class="inline">UPDATE</code>, <code class="inline">DELETE</code></td></tr>
+      <tr><td>Меняет структуру БД</td><td>Работает с данными внутри структуры</td></tr>
+    </table>
+  </div>
+
+  <div class="callout">
+    <span class="co-label">Частый вопрос на интервью</span>
+    <p>«Напишите запрос: найти клиентов, у которых нет ни одного заказа» → классика на <code class="inline">LEFT JOIN</code> + <code class="inline">WHERE order.id IS NULL</code>, либо <code class="inline">NOT EXISTS</code> с подзапросом. Обе конструкции стоит уметь объяснить и сравнить по читаемости и производительности. Попробуйте оба варианта в песочнице выше (Задача 1).</p>
+  </div>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"Нужно найти клиентов, у которых больше 2 заказов. Какая конструкция обязательна?","options":["WHERE COUNT(*) > 2","HAVING COUNT(*) > 2 после GROUP BY","ORDER BY COUNT(*) > 2","JOIN COUNT(*) > 2"],"correct":1,"explain":"WHERE фильтрует строки до группировки и не может ссылаться на результат агрегатной функции — для этого нужен HAVING после GROUP BY."},
+    {"q":"Какой JOIN вернёт всех клиентов, включая тех, у кого нет ни одного заказа?","options":["INNER JOIN","LEFT JOIN","Обычный JOIN без уточнения","Ни один — так сделать нельзя"],"correct":1,"explain":"LEFT JOIN сохраняет все строки левой таблицы (customer), даже если совпадений в orders нет — тогда поля orders будут NULL."},
+    {"q":"Зачем нужен индекс, если он не бесплатный по производительности?","options":["Индекс всегда ускоряет и запись, и чтение","Индекс ускоряет поиск/JOIN по колонке ценой места и небольшого замедления записи","Индекс нужен только для PRIMARY KEY","Индекс заменяет нормализацию"],"correct":1,"explain":"Индекс — компромисс: ускоряет чтение по индексированной колонке, но занимает место и немного замедляет запись, так как индекс тоже нужно обновлять."}
+  ]'></div>
+</section>
+<section class="section" id="api">
+  <div class="sec-head"><span class="sec-num">11</span><h2>REST API</h2></div>
+  <p class="sec-sub">Методы, статус-коды, идемпотентность, версионирование, Swagger, Postman</p>
+
+  <p><strong>REST (Representational State Transfer)</strong> — архитектурный стиль для API поверх HTTP. Ключевая идея: всё в системе — <strong>ресурс</strong> (пользователь, заказ, товар), у которого есть свой URL, а действия над ним выражаются HTTP-методами.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Метод</th><th>Назначение</th><th>Идемпотентный?</th><th>Пример</th></tr>
+      <tr><td><code class="inline">GET</code></td><td>Получить ресурс</td><td>Да</td><td><code class="inline">GET /orders/42</code></td></tr>
+      <tr><td><code class="inline">POST</code></td><td>Создать ресурс / выполнить действие</td><td>Нет</td><td><code class="inline">POST /orders</code></td></tr>
+      <tr><td><code class="inline">PUT</code></td><td>Полностью заменить ресурс</td><td>Да</td><td><code class="inline">PUT /orders/42</code></td></tr>
+      <tr><td><code class="inline">PATCH</code></td><td>Частично изменить ресурс</td><td>Обычно нет</td><td><code class="inline">PATCH /orders/42</code></td></tr>
+      <tr><td><code class="inline">DELETE</code></td><td>Удалить ресурс</td><td>Да</td><td><code class="inline">DELETE /orders/42</code></td></tr>
+    </table>
+  </div>
+
+  <div class="callout">
+    <span class="co-label">Идемпотентность — частый вопрос</span>
+    <p>Операция идемпотентна, если повторный вызов с теми же параметрами не меняет результат по сравнению с одним вызовом. <code class="inline">DELETE /orders/42</code> идемпотентен: после первого удаления повторный вызов просто вернёт «уже не найдено», но состояние системы не изменится дальше. <code class="inline">POST /orders</code> не идемпотентен: два одинаковых запроса создадут два разных заказа — поэтому для критичных операций (оплата) вводят <strong>ключ идемпотентности</strong> (Idempotency-Key), чтобы повторный запрос не породил дубль.</p>
+  </div>
+
+  <h3 class="sub">Именование эндпоинтов</h3>
+  <ul>
+    <li>Ресурсы — существительные во множественном числе: <code class="inline">/orders</code>, а не <code class="inline">/order</code> или <code class="inline">/getOrders</code>;</li>
+    <li>Вложенность отражает иерархию: <code class="inline">/customers/42/orders</code> — заказы конкретного клиента;</li>
+    <li>Действие, которое не укладывается в CRUD, выражают глаголом как под-ресурсом: <code class="inline">POST /orders/42/cancel</code>, а не «магическим» полем в PATCH.</li>
+  </ul>
+
+  <h3 class="sub">Коды состояния HTTP</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Код</th><th>Значение</th></tr>
+      <tr><td><code class="inline">200 OK</code></td><td>Успешный запрос, есть тело ответа</td></tr>
+      <tr><td><code class="inline">201 Created</code></td><td>Ресурс успешно создан (обычно ответ на POST)</td></tr>
+      <tr><td><code class="inline">204 No Content</code></td><td>Успех, но тела ответа нет (например, после DELETE)</td></tr>
+      <tr><td><code class="inline">400 Bad Request</code></td><td>Запрос некорректен — ошибка на стороне клиента (невалидные данные)</td></tr>
+      <tr><td><code class="inline">401 Unauthorized</code></td><td>Не пройдена аутентификация — клиент не доказал, кто он</td></tr>
+      <tr><td><code class="inline">403 Forbidden</code></td><td>Аутентификация пройдена, но прав на действие нет</td></tr>
+      <tr><td><code class="inline">404 Not Found</code></td><td>Ресурс не найден</td></tr>
+      <tr><td><code class="inline">409 Conflict</code></td><td>Конфликт состояния (например, повторное создание с тем же ключом)</td></tr>
+      <tr><td><code class="inline">422 Unprocessable Entity</code></td><td>Синтаксически запрос верный, но не проходит бизнес-валидацию</td></tr>
+      <tr><td><code class="inline">429 Too Many Requests</code></td><td>Превышен лимит запросов (rate limiting)</td></tr>
+      <tr><td><code class="inline">500 Internal Server Error</code></td><td>Непредвиденная ошибка на сервере</td></tr>
+      <tr><td><code class="inline">503 Service Unavailable</code></td><td>Сервис временно недоступен (перегрузка, деплой, авария)</td></tr>
+    </table>
+  </div>
+
+  <h3 class="sub">Пример контракта: запрос и ответ</h3>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">HTTP — создание заказа</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">POST</span> /api/v1/orders <span class="tok-kw">HTTP</span>/1.1
+<span class="tok-punc">Content-Type:</span> application/json
+<span class="tok-punc">Idempotency-Key:</span> 7c1a-42b8-9f3d
+
+{
+  <span class="tok-str">"customerId"</span>: 42,
+  <span class="tok-str">"items"</span>: [
+    { <span class="tok-str">"productId"</span>: 101, <span class="tok-str">"quantity"</span>: 2 }
+  ]
+}</code></pre>
+  </div>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">HTTP — успешный ответ</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">HTTP</span>/1.1 201 <span class="tok-fn">Created</span>
+<span class="tok-punc">Location:</span> /api/v1/orders/9931
+
+{
+  <span class="tok-str">"id"</span>: 9931,
+  <span class="tok-str">"status"</span>: <span class="tok-str">"awaiting_payment"</span>,
+  <span class="tok-str">"total"</span>: 3980.00,
+  <span class="tok-str">"createdAt"</span>: <span class="tok-str">"2026-07-15T10:22:00Z"</span>
+}</code></pre>
+  </div>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">HTTP — ответ с ошибкой</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">HTTP</span>/1.1 422 <span class="tok-fn">Unprocessable Entity</span>
+
+{
+  <span class="tok-str">"error"</span>: <span class="tok-str">"OUT_OF_STOCK"</span>,
+  <span class="tok-str">"message"</span>: <span class="tok-str">"Недостаточно товара на складе"</span>,
+  <span class="tok-str">"productId"</span>: 101
+}</code></pre>
+  </div>
+  <p>Хорошая практика — единый формат ошибки на все эндпоинты (машиночитаемый <code class="inline">error</code>-код + человекочитаемое <code class="inline">message</code>), это то, что аналитик обязан зафиксировать в ТЗ на интеграцию.</p>
+
+  <h3 class="sub">Версионирование API</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Способ</th><th>Пример</th><th>Плюсы / минусы</th></tr>
+      <tr><td>В URL</td><td><code class="inline">/api/v1/orders</code></td><td>Просто и наглядно; самый распространённый вариант</td></tr>
+      <tr><td>В заголовке</td><td><code class="inline">Accept: application/vnd.shop.v2+json</code></td><td>URL остаётся чистым, но менее очевидно при отладке</td></tr>
+      <tr><td>В query-параметре</td><td><code class="inline">/orders?version=2</code></td><td>Легко подключить, но легко забыть указать</td></tr>
+    </table>
+  </div>
+
+  <h3 class="sub">Swagger / OpenAPI и Postman</h3>
+  <p><strong>OpenAPI (Swagger)</strong> — стандарт описания REST API машиночитаемой спецификацией (YAML/JSON): эндпоинты, параметры, схемы запросов/ответов, коды ошибок. По такой спецификации можно сгенерировать документацию (Swagger UI), клиентский код и даже мок-сервер. Для аналитика это основной формат, в котором фиксируется контракт интеграции.</p>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">YAML — фрагмент OpenAPI</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code><span class="tok-kw">paths</span>:
+  /orders/{id}:
+    <span class="tok-kw">get</span>:
+      summary: <span class="tok-str">Получить заказ по id</span>
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        <span class="tok-num">'200'</span>:
+          description: <span class="tok-str">Заказ найден</span>
+        <span class="tok-num">'404'</span>:
+          description: <span class="tok-str">Заказ не найден</span></code></pre>
+  </div>
+  <p><strong>Postman</strong> — инструмент для ручной отправки запросов и проверки API вживую: аналитик использует его, чтобы убедиться, что реальное поведение сервиса совпадает с описанным контрактом, до того как это станет проблемой на интеграционном тестировании.</p>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"Клиент отправил POST /orders, но не получил ответ из-за обрыва сети, и повторил запрос. Что произойдёт без ключа идемпотентности?","options":["Ничего, сервер сам поймёт, что это повтор","Создастся два одинаковых заказа","Запрос будет отклонён с 404","Сервер вернёт 200 без создания заказа"],"correct":1,"explain":"POST не идемпотентен: два одинаковых вызова создадут два разных ресурса — именно для этого вводят Idempotency-Key."},
+    {"q":"Клиент авторизован, но пытается получить доступ к чужому заказу. Какой код вернуть?","options":["401 Unauthorized","403 Forbidden","404 Not Found","400 Bad Request"],"correct":1,"explain":"401 — не прошёл аутентификацию (не доказал, кто он). 403 — аутентифицирован, но прав недостаточно. Здесь именно второй случай."},
+    {"q":"Запрос синтаксически верный, но нарушает бизнес-правило (например, товара нет в наличии). Какой код уместнее?","options":["500 Internal Server Error","422 Unprocessable Entity","200 OK","301 Moved Permanently"],"correct":1,"explain":"422 — запрос корректен по формату, но не проходит бизнес-валидацию. 500 означало бы непредвиденную ошибку на сервере, а не бизнес-правило."}
+  ]'></div>
+</section>
+<section class="section" id="protocols">
+  <div class="sec-head"><span class="sec-num">12</span><h2>SOAP, GraphQL, gRPC — когда что применять</h2></div>
+  <p class="sec-sub">Сравнение с REST по формату, скорости, применению</p>
+
+  <h3 class="sub">SOAP</h3>
+  <p><strong>SOAP (Simple Object Access Protocol)</strong> — протокол обмена сообщениями в формате строго типизированного XML, описываемый файлом <strong>WSDL</strong> (контракт сервиса). Часто встречается в банковской и государственной интеграции, где важна строгая типизация и встроенные стандарты безопасности (WS-Security).</p>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">XML — SOAP-запрос</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code>&lt;soap:Envelope&gt;
+  &lt;soap:Body&gt;
+    &lt;GetOrderStatus&gt;
+      &lt;OrderId&gt;9931&lt;/OrderId&gt;
+    &lt;/GetOrderStatus&gt;
+  &lt;/soap:Body&gt;
+&lt;/soap:Envelope&gt;</code></pre>
+  </div>
+
+  <h3 class="sub">GraphQL</h3>
+  <p>Вместо множества эндпоинтов — один URL, а клиент сам описывает, какие поля ему нужны. Решает проблему <strong>over-fetching</strong> (сервер отдаёт больше данных, чем нужно) и <strong>under-fetching</strong> (нужно несколько запросов, чтобы собрать данные для одного экрана).</p>
+  <div class="codeblock">
+    <div class="cb-head"><span class="cb-lang">GraphQL — запрос</span><button class="cb-copy" data-copy>Copy</button></div>
+    <pre><code>{
+  order(id: 9931) {
+    status
+    customer { name }
+    items { productTitle quantity }
+  }
+}</code></pre>
+  </div>
+
+  <h3 class="sub">gRPC</h3>
+  <p>Протокол на базе HTTP/2 и бинарного формата <strong>Protocol Buffers</strong>: быстрее и компактнее JSON, но менее «читаем глазами» и требует генерации кода из <code class="inline">.proto</code>-файла. Хорош для внутренних синхронных вызовов между микросервисами с высокими требованиями к скорости.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th></th><th>REST</th><th>SOAP</th><th>GraphQL</th><th>gRPC</th></tr>
+      <tr><td>Формат</td><td>JSON (обычно)</td><td>XML</td><td>JSON</td><td>Protobuf (бинарный)</td></tr>
+      <tr><td>Контракт</td><td>OpenAPI (опционально)</td><td>WSDL (обязательно)</td><td>Schema</td><td>.proto файл</td></tr>
+      <tr><td>Гибкость запроса</td><td>Фиксированная структура ответа</td><td>Фиксированная</td><td>Клиент выбирает поля</td><td>Фиксированная, строго типизированная</td></tr>
+      <tr><td>Скорость</td><td>Средняя</td><td>Ниже (тяжёлый XML)</td><td>Средняя</td><td>Высокая</td></tr>
+      <tr><td>Типичное применение</td><td>Публичные и внутренние API</td><td>Банки, госсектор, legacy</td><td>Мобильные/фронт-клиенты со сложными экранами</td><td>Внутренние микросервисы</td></tr>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <span class="co-label">Как отвечать на «REST vs SOAP vs GraphQL vs gRPC — что выберешь?»</span>
+    <p>Не называйте один «правильный» вариант — объясните критерий выбора: публичный API для внешних партнёров → REST (простота и совместимость); строгий legacy-контракт в банке → SOAP; фронтенд с разными по составу экранами → GraphQL; высоконагруженное внутреннее взаимодействие сервисов → gRPC.</p>
+  </div>
+</section>
+<section class="section" id="auth">
+  <div class="sec-head"><span class="sec-num">13</span><h2>Аутентификация и OAuth 2.0</h2></div>
+  <p class="sec-sub">Аутентификация vs авторизация, схемы защиты API, поток OAuth 2.0</p>
+
+  <div class="callout ok">
+    <span class="co-label">Не путать</span>
+    <p><strong>Аутентификация</strong> — проверка «кто ты» (логин/пароль, токен). <strong>Авторизация</strong> — проверка «что тебе можно» (доступ к конкретному ресурсу/действию). Пройти аутентификацию — не значит получить любые права.</p>
+  </div>
+
+  <h3 class="sub">Способы защиты API</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Способ</th><th>Как работает</th><th>Когда применяют</th></tr>
+      <tr><td>API Key</td><td>Статичный ключ в заголовке запроса</td><td>Простые серверные интеграции, внутренние сервисы</td></tr>
+      <tr><td>Basic Auth</td><td>Логин:пароль в base64 в заголовке <code class="inline">Authorization</code></td><td>Простые случаи, обычно поверх HTTPS</td></tr>
+      <tr><td>JWT (JSON Web Token)</td><td>Подписанный токен с полезной нагрузкой (claims), сервер проверяет подпись без похода в БД</td><td>Stateless-аутентификация в микросервисах</td></tr>
+      <tr><td>OAuth 2.0</td><td>Делегирование доступа через провайдера авторизации</td><td>Вход через сторонний сервис, доступ приложения к чужим данным по согласию пользователя</td></tr>
+    </table>
+  </div>
+
+  <h3 class="sub">OAuth 2.0 — Authorization Code Flow</h3>
+  <p>Самый частый вопрос: «как работает OAuth 2.0?» — разбираем на примере входа «Войти через провайдера».</p>
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+sequenceDiagram
+  participant U as Пользователь
+  participant C as Приложение (Client)
+  participant AS as Auth Server провайдера
+  participant RS as Resource Server (API провайдера)
+
+  U->>C: Нажимает «Войти через провайдера»
+  C->>AS: Редирект на страницу авторизации (client_id, redirect_uri, scope)
+  AS->>U: Запрашивает логин и согласие на доступ
+  U->>AS: Подтверждает
+  AS->>C: Редирект обратно с authorization code
+  C->>AS: Обменивает code на access_token (+ client_secret)
+  AS-->>C: access_token, refresh_token
+  C->>RS: Запрос данных с access_token
+  RS-->>C: Данные пользователя
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 13.1</span><span class="desc">Authorization Code Flow: код обменивается на токен на сервере, а не в браузере</span></div>
+  </div>
+  <p>Почему сначала выдают <em>code</em>, а не сразу <em>token</em>: код передаётся через браузер пользователя (менее безопасный канал), а обмен кода на токен происходит между сервером приложения и сервером авторизации напрямую, вместе с секретным <code class="inline">client_secret</code> — так токен не «светится» в истории браузера или логах редиректов.</p>
+
+  <p><code class="inline">access_token</code> — короткоживущий токен для доступа к ресурсам. <code class="inline">refresh_token</code> — долгоживущий токен, которым обмениваем на новый access_token, когда старый истёк, не заставляя пользователя логиниться заново.</p>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"Почему authorization code обменивается на токен отдельным серверным запросом, а не выдаётся токен сразу через редирект?","options":["Так исторически сложилось, без особой причины","Редирект через браузер — менее безопасный канал, а токен должен передаваться вместе с секретным client_secret","Это просто требование стандарта без технической причины","Потому что access_token длиннее, чем authorization code"],"correct":1,"explain":"Code передаётся через браузер (может попасть в историю/логи), а обмен на токен идёт напрямую между сервером приложения и сервером авторизации вместе с client_secret — более защищённый канал."},
+    {"q":"Что делать, когда access_token истёк?","options":["Заставить пользователя заново вводить логин и пароль","Использовать refresh_token, чтобы получить новый access_token без повторного входа","Просто игнорировать истечение срока","Access_token не истекает"],"correct":1,"explain":"Именно для этого существует долгоживущий refresh_token — обновление access_token без нового логина пользователя."},
+    {"q":"В чём разница между аутентификацией и авторизацией?","options":["Это одно и то же","Аутентификация — проверка «кто ты», авторизация — проверка «что тебе можно»","Авторизация всегда происходит раньше аутентификации","Аутентификация нужна только для OAuth 2.0"],"correct":1,"explain":"Аутентификация подтверждает личность, авторизация определяет права доступа уже подтверждённой личности."}
+  ]'></div>
+</section>
+<section class="section" id="async">
+  <div class="sec-head"><span class="sec-num">14</span><h2>Webhook, Polling, очереди и брокеры сообщений</h2></div>
+  <p class="sec-sub">Асинхронное взаимодействие систем</p>
+
+  <h3 class="sub">Webhook vs Polling</h3>
+  <p><strong>Polling</strong> — наша система периодически сама спрашивает у внешней: «статус изменился?». <strong>Webhook</strong> — наоборот, внешняя система сама присылает уведомление, когда событие произошло.</p>
+
+  <div class="grid cols-2">
+    <div class="diagram" style="margin:0;">
+      <div class="diagram-inner">
+        <pre class="mermaid">
+sequenceDiagram
+  participant N as Наша система
+  participant P as Платёжный сервис
+  loop каждые 5 сек
+    N->>P: Статус платежа?
+    P-->>N: pending
+  end
+  N->>P: Статус платежа?
+  P-->>N: paid
+        </pre>
+      </div>
+      <div class="diagram-cap"><span class="fig">РИС. 14.1</span><span class="desc">Polling</span></div>
+    </div>
+    <div class="diagram" style="margin:0;">
+      <div class="diagram-inner">
+        <pre class="mermaid">
+sequenceDiagram
+  participant N as Наша система
+  participant P as Платёжный сервис
+  N->>P: Создать платёж
+  P-->>N: id платежа
+  Note over P: Платёж обработан
+  P->>N: Webhook: payment.paid
+  N-->>P: 200 OK
+        </pre>
+      </div>
+      <div class="diagram-cap"><span class="fig">РИС. 14.2</span><span class="desc">Webhook</span></div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th></th><th>Polling</th><th>Webhook</th></tr>
+      <tr><td>Задержка</td><td>До следующего опроса</td><td>Почти мгновенная</td></tr>
+      <tr><td>Нагрузка</td><td>Постоянные запросы, даже если нечего сообщить</td><td>Только когда есть событие</td></tr>
+      <tr><td>Сложность</td><td>Проще: не нужен публичный endpoint</td><td>Нужен доступный извне endpoint + защита от подделки</td></tr>
+      <tr><td>Надёжность</td><td>Прогнозируемая</td><td>Нужны ретраи, если наш сервер недоступен</td></tr>
+    </table>
+  </div>
+
+  <p>Что делать, если webhook не дошёл: предусмотреть <strong>ретраи</strong> на стороне отправителя, вести <strong>журнал доставки</strong>, обеспечить <strong>идемпотентность</strong> обработчика (чтобы повторная доставка того же события не задвоила данные) и держать <strong>резервный polling</strong> как страховку на случай длительной недоступности webhook-канала.</p>
+
+  <h3 class="sub">Очереди сообщений и брокеры</h3>
+  <p>Когда одна система не должна ждать, пока другая обработает задачу — между ними ставят <strong>брокер сообщений</strong>: отправитель кладёт сообщение в очередь и продолжает работу, получатель забирает сообщение в своём темпе.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Термин</th><th>Значение</th></tr>
+      <tr><td>Producer</td><td>Сервис, публикующий сообщение в брокер</td></tr>
+      <tr><td>Consumer</td><td>Сервис, читающий и обрабатывающий сообщение</td></tr>
+      <tr><td>Queue (очередь)</td><td>Канал доставки — как правило, сообщение забирает один consumer</td></tr>
+      <tr><td>Topic (топик, Kafka)</td><td>Логический канал сообщений, который могут читать сразу несколько независимых consumer-групп</td></tr>
+      <tr><td>Partition (партиция, Kafka)</td><td>Часть топика — обеспечивает параллельную обработку и порядок сообщений внутри себя</td></tr>
+      <tr><td>Exchange (RabbitMQ)</td><td>Маршрутизатор, который решает, в какую очередь направить сообщение</td></tr>
+      <tr><td>Dead Letter Queue</td><td>Очередь для сообщений, которые не удалось обработать после N попыток</td></tr>
+    </table>
+  </div>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+flowchart LR
+  P1[User Service] -- publish --> T[(Kafka topic:\norder.created)]
+  T -- consume --> C1[Email Service]
+  T -- consume --> C2[Analytics Service]
+  T -- consume --> C3[Loyalty Service]
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 14.3</span><span class="desc">Один топик — несколько независимых потребителей события «заказ создан»</span></div>
+  </div>
+
+  <div class="callout">
+    <span class="co-label">Синхронно или асинхронно?</span>
+    <p>Синхронный вызов — когда системе нужен немедленный ответ, чтобы продолжить сценарий (например, «доступен ли товар прямо сейчас»). Асинхронный — когда результат не нужен мгновенно и важнее не блокировать пользователя (отправка письма, начисление бонусов, аналитика). Это осознанное архитектурное решение, которое должен явно зафиксировать аналитик в описании интеграции.</p>
+  </div>
+</section>
+<section class="section" id="architecture">
+  <div class="sec-head"><span class="sec-num">15</span><h2>Монолит и микросервисы</h2></div>
+  <p class="sec-sub">Архитектурные стили и когда какой выбрать</p>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+flowchart TB
+  subgraph Monolith["Монолит"]
+    direction TB
+    M1[UI] --- M2[Бизнес-логика] --- M3[Доступ к данным]
+    M3 --- MDB[(Одна БД)]
+  end
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 15.1</span><span class="desc">Монолит: всё приложение — один деплой-юнит с одной базой</span></div>
+  </div>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+flowchart LR
+  GW[API Gateway] --> S1[User Service]
+  GW --> S2[Order Service]
+  GW --> S3[Payment Service]
+  S1 --- DB1[(User DB)]
+  S2 --- DB2[(Order DB)]
+  S3 --- DB3[(Payment DB)]
+  S2 -. событие .-> Q[(Message Broker)]
+  Q -. событие .-> S1
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 15.2</span><span class="desc">Микросервисы: независимые сервисы со своими базами, общаются через API и события</span></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table>
+      <tr><th>Критерий</th><th>Монолит</th><th>Микросервисы</th></tr>
+      <tr><td>Деплой</td><td>Единый — весь релиз сразу</td><td>Независимый — каждый сервис отдельно</td></tr>
+      <tr><td>Масштабирование</td><td>Целиком, даже если нагружена только одна часть</td><td>Точечное — масштабируем только нужный сервис</td></tr>
+      <tr><td>Сложность разработки</td><td>Ниже на старте</td><td>Выше: нужна оркестрация, мониторинг, распределённые транзакции</td></tr>
+      <tr><td>Согласованность данных</td><td>Легко — одна БД, локальные транзакции</td><td>Сложно — нужны saga/events, eventual consistency</td></tr>
+      <tr><td>Подходит</td><td>Небольшим командам, MVP, стартапам</td><td>Крупным продуктам с независимыми командами</td></tr>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <span class="co-label">Частый вопрос: согласованность данных между сервисами</span>
+    <p>«Пользователь удалил аккаунт в User Service — как узнает Auth Service, что нужно отозвать токены?» Два варианта: <strong>синхронный вызов</strong> Auth API из User Service (просто, но создаёт жёсткую связанность и точку отказа) или <strong>асинхронное событие</strong> <code class="inline">UserDeletedEvent</code> через брокер (слабая связанность, но нужно смириться с eventual consistency — небольшой задержкой между удалением и отзывом токена).</p>
+  </div>
+
+  <h3 class="sub">Паттерн API Gateway</h3>
+  <p>Единая точка входа для внешних клиентов, которая маршрутизирует запросы к нужным микросервисам, а заодно берёт на себя сквозные задачи: аутентификацию, rate limiting, логирование, объединение ответов нескольких сервисов в один (агрегация).</p>
+
+  <div class="quiz-block" data-quiz='[
+    {"q":"У каждого микросервиса — своя база данных. Как Order Service узнаёт актуальное имя клиента, если оно хранится в Customer Service?","options":["Прямым SQL-запросом в чужую базу данных","Через API-вызов к Customer Service или через локальную копию, синхронизируемую событиями","Никак, это архитектурно невозможно","Через общий файл на диске"],"correct":1,"explain":"Прямой доступ к чужой БД нарушает независимость сервисов. Стандартный путь — синхронный API-вызов либо асинхронная синхронизация через события."},
+    {"q":"Небольшой стартап с командой из 3 разработчиков выбирает архитектуру для MVP. Что разумнее?","options":["Микросервисы — это современный стандарт","Монолит — меньше сложности координации на старте","Обязательно gRPC между всеми модулями","Сразу закладывать Kafka и 10 сервисов"],"correct":1,"explain":"На старте с маленькой командой издержки микросервисной оркестрации обычно не окупаются — монолит быстрее вывести в продакшн."},
+    {"q":"Зачем нужен API Gateway в микросервисной архитектуре?","options":["Чтобы хранить общую базу данных для всех сервисов","Чтобы быть единой точкой входа: маршрутизация, аутентификация, rate limiting, агрегация ответов","Чтобы заменить собой все внутренние сервисы","API Gateway не имеет отношения к микросервисам"],"correct":1,"explain":"Gateway берёт на себя сквозные задачи для внешних клиентов, не заставляя каждый микросервис реализовывать их отдельно."}
+  ]'></div>
+</section>
+
+<section class="section" id="nfr">
+  <div class="sec-head"><span class="sec-num">16</span><h2>Надёжность и нефункциональные требования</h2></div>
+  <p class="sec-sub">Кэширование, отказоустойчивость, CAP-теорема</p>
+
+  <h3 class="sub">Кэширование</h3>
+  <p>Хранение уже вычисленного результата рядом с потребителем, чтобы не пересчитывать/не запрашивать его заново. Частые заголовки: <code class="inline">Cache-Control</code>, <code class="inline">ETag</code> (отпечаток версии ресурса), <code class="inline">Last-Modified</code>. Стратегии: <strong>cache-aside</strong> (приложение само проверяет кэш, при промахе идёт в БД и кладёт результат в кэш), <strong>write-through</strong> (запись одновременно в кэш и в БД).</p>
+
+  <h3 class="sub">Отказоустойчивость</h3>
+  <div class="grid cols-3">
+    <div class="card"><h5>Retry</h5><p>Повторная попытка запроса при временном сбое, обычно с экспоненциальной задержкой между попытками.</p></div>
+    <div class="card"><h5>Circuit Breaker</h5><p>Если сервис стабильно отвечает ошибкой, «предохранитель» временно перестаёт слать в него запросы, чтобы не усугублять каскадный отказ.</p></div>
+    <div class="card"><h5>Rate Limiting</h5><p>Ограничение числа запросов за период — защищает сервис от перегрузки и злоупотреблений.</p></div>
+  </div>
+
+  <h3 class="sub">CAP-теорема — кратко</h3>
+  <p>В распределённой системе с разрывом сети нельзя одновременно гарантировать все три свойства: <strong>Consistency</strong> (все узлы видят одинаковые данные), <strong>Availability</strong> (система всегда отвечает), <strong>Partition tolerance</strong> (система работает при разрыве связи между узлами). Partition tolerance обычно обязателен для распределённой системы, поэтому реальный выбор — между приоритетом на Consistency (банковские операции) или на Availability (лента новостей, где допустима временная неактуальность данных).</p>
+
+  <h3 class="sub">Модель качества NFR (ISO 25010) — шпаргалка</h3>
+  <div class="tags">
+    <span class="tag">Производительность (response time, throughput)</span>
+    <span class="tag">Надёжность (доступность, отказоустойчивость)</span>
+    <span class="tag">Безопасность (шифрование, авторизация, аудит)</span>
+    <span class="tag">Удобство использования (usability)</span>
+    <span class="tag">Совместимость</span>
+    <span class="tag">Сопровождаемость</span>
+    <span class="tag">Переносимость</span>
+  </div>
+</section>
+<section class="section" id="estimation">
+  <div class="sec-head"><span class="sec-num">17</span><h2>Оценка и декомпозиция задач</h2></div>
+  <p class="sec-sub">Часы vs стори-пойнты, как работать с командой</p>
+
+  <h3 class="sub">Декомпозиция</h3>
+  <p>Крупную задачу (эпик) аналитик разбивает на более мелкие User Story/задачи так, чтобы каждая была самостоятельно тестируемой и оцениваемой (см. критерий <strong>S — Small</strong> из INVEST). Хороший ориентир: задача должна закрываться за 1–3 дня работы одного разработчика — если больше, её стоит дробить дальше.</p>
+
+  <h3 class="sub">Часы vs стори-пойнты</h3>
+  <div class="tbl-wrap">
+    <table>
+      <tr><th></th><th>Оценка в часах</th><th>Оценка в стори-пойнтах (SP)</th></tr>
+      <tr><td>Что измеряет</td><td>Абсолютное время на выполнение</td><td>Относительную сложность/объём работы (часто по Фибоначчи: 1, 2, 3, 5, 8...)</td></tr>
+      <tr><td>Плюсы</td><td>Понятно бизнесу, легко сравнить с дедлайном</td><td>Меньше врёт: не зависит от того, кто именно возьмёт задачу в работу</td></tr>
+      <tr><td>Минусы</td><td>Разные разработчики тратят разное время — оценка «плывёт»</td><td>Нужно накопить статистику скорости команды (velocity), чтобы перевести SP в реальные сроки</td></tr>
+    </table>
+  </div>
+  <p>Аналитик обычно не единолично оценивает сроки — он готовит задачу (описание + критерии приёмки) так, чтобы команда могла оценить её быстро и без лишних уточняющих вопросов, а сам ориентируется на исторические данные и экспертную оценку по аналогии с похожими задачами.</p>
+
+  <h3 class="sub">Definition of Ready / Definition of Done</h3>
+  <div class="grid cols-2">
+    <div class="card"><h5>Definition of Ready</h5><p>Задача готова к оценке и взятию в работу: есть описание, критерии приёмки, макеты (если нужны), нет открытых вопросов к аналитику.</p></div>
+    <div class="card"><h5>Definition of Done</h5><p>Задача считается закрытой: код написан и прошёл ревью, тесты написаны и зелёные, задача проверена на стенде, документация обновлена.</p></div>
+  </div>
+</section>
+
+<section class="section" id="case">
+  <div class="sec-head"><span class="sec-num">18</span><h2>Разбор кейса: «Спроектировать User-сервис»</h2></div>
+  <p class="sec-sub">Как аналитик работает с расплывчатым заданием на практике</p>
+
+  <p>Типичное тестовое задание звучит примерно так: <em>«Разработать USER-сервис: регистрация, авторизация, профиль пользователя»</em>. Слабый ответ — сразу нарисовать «красивую» диаграмму классов. Сильный ответ — сначала задать уточняющие вопросы, которые ставят под сомнение само задание.</p>
+
+  <h3 class="sub">Вопросы, которые нужно задать до проектирования</h3>
+  <ul class="checklist">
+    <li>Что делать, если Email-сервис не отвечает при регистрации — блокировать регистрацию или продолжать без письма?</li>
+    <li>Нужна ли верификация email/телефона перед первым входом, или пользователь активен сразу?</li>
+    <li>Как синхронизировать удаление аккаунта с Auth Service — отзыв токенов синхронный или через событие?</li>
+    <li>Какие поля профиля обязательны, а какие можно заполнить позже?</li>
+    <li>Кто ещё потребляет данные о пользователе (Analytics, Loyalty, Support) — нужен ли топик событий?</li>
+  </ul>
+
+  <p>Именно эти вопросы — и есть работа системного аналитика: не количество красивых диаграмм, а способность заранее найти риски, которые иначе всплывут в проде.</p>
+
+  <div class="diagram">
+    <div class="diagram-inner">
+      <pre class="mermaid">
+sequenceDiagram
+  participant U as Пользователь
+  participant US as User Service
+  participant Auth as Auth Service
+  participant Q as Message Broker
+  participant Mail as Email Service
+
+  U->>US: POST /users (регистрация)
+  US->>US: Валидация, сохранение в БД (status: pending)
+  US->>Auth: Создать учётные данные
+  Auth-->>US: OK
+  US->>Q: publish UserRegistered
+  US-->>U: 201 Created (аккаунт создан, письмо отправляется)
+  Q-->>Mail: consume UserRegistered
+  Mail->>Mail: Отправка письма верификации
+      </pre>
+    </div>
+    <div class="diagram-cap"><span class="fig">РИС. 18.1</span><span class="desc">Регистрация не блокируется недоступностью Email Service — письмо уходит асинхронно</span></div>
+  </div>
+
+  <div class="order-ex" id="orderEx" data-order='["Пользователь отправляет форму регистрации","User Service валидирует данные и сохраняет запись со статусом pending","User Service вызывает Auth Service для создания учётных данных","User Service публикует событие UserRegistered в очередь","Пользователь сразу получает 201 Created, не дожидаясь письма","Email Service читает событие из очереди и отправляет письмо"]'>
+    <div class="oe-title">Практика: восстановите правильный порядок шагов</div>
+    <p style="margin-bottom:0;">Кликайте по шагам в том порядке, в котором они должны происходить согласно диаграмме выше. Каждый клик присваивает шагу порядковый номер — повторный клик снимает выбор.</p>
+    <ol class="order-list" id="orderList"></ol>
+    <div class="order-actions">
+      <button class="order-btn primary" id="orderCheck">Проверить</button>
+      <button class="order-btn" id="orderReset">Сбросить</button>
+    </div>
+    <div class="order-result" id="orderResult"></div>
+  </div>
+
+  <div class="callout ok">
+    <span class="co-label">Вывод</span>
+    <p>Хороший системный аналитик экономит команде месяцы работы, находя скрытые риски и задавая неудобные вопросы <em>до</em> старта разработки. Плохой — создаёт иллюзию работы, производя километры документации, которую никто не читает.</p>
+  </div>
+</section>
+<section class="section" id="glossary">
+  <div class="sec-head"><span class="sec-num">19</span><h2>Глоссарий терминов</h2></div>
+  <p class="sec-sub">Быстрый справочник — держите открытым перед собеседованием</p>
+
+  <h3 class="sub">Тренажёр терминов (активное повторение)</h3>
+  <p class="flash-hint">Нажмите на карточку, чтобы увидеть определение, затем честно оцените себя — так термины запоминаются в разы лучше, чем при простом чтении списка.</p>
+  <div class="flash-wrap" id="flashWrap">
+    <div class="flashcard-stage">
+      <div class="flashcard" id="flashCard">
+        <div class="flashcard-face flashcard-front"><b id="flashTerm">Загрузка…</b></div>
+        <div class="flashcard-face flashcard-back" id="flashDef"></div>
+      </div>
+    </div>
+    <div class="flash-controls">
+      <button class="flash-btn dontknow" id="flashDontKnow">✕ Не знал</button>
+      <button class="flash-btn know" id="flashKnow">✓ Знал</button>
+    </div>
+    <div class="flash-status" id="flashStatus"></div>
+  </div>
+
+  <h3 class="sub">Полный список терминов</h3>
+  <input type="text" class="gloss-search" id="glossSearch" placeholder="Начните вводить термин, например «идемпотент»…">
+
+  <div class="grid cols-2">
+    <dl>
+      <div class="gloss-item" id="term-steikholder"><dt>Стейкхолдер</dt><dd>Любой, кто заинтересован в проекте или может на него повлиять.</dd></div>
+      <div class="gloss-item" id="term-artefakt"><dt>Артефакт</dt><dd>Документ или схема, которую создаёт аналитик для других участников проекта.</dd></div>
+      <div class="gloss-item" id="term-user-story"><dt>User Story</dt><dd>Короткое требование в формате «как роль, хочу действие, чтобы ценность».</dd></div>
+      <div class="gloss-item" id="term-use-case"><dt>Use Case</dt><dd>Формализованный сценарий взаимодействия актора с системой со всеми ветками.</dd></div>
+      <div class="gloss-item" id="term-acceptance-criteria"><dt>Acceptance Criteria</dt><dd>Условия, при которых требование считается выполненным.</dd></div>
+      <div class="gloss-item" id="term-invest"><dt>INVEST</dt><dd>Критерии качества User Story: независима, обсуждаема, ценна, оцениваема, небольшая, проверяема.</dd></div>
+      <div class="gloss-item" id="term-moscow"><dt>MoSCoW</dt><dd>Приоритизация требований: Must / Should / Could / Won't have.</dd></div>
+      <div class="gloss-item" id="term-srs"><dt>SRS / ТЗ</dt><dd>Формальный документ с полным описанием требований к системе.</dd></div>
+      <div class="gloss-item" id="term-verification"><dt>Verification</dt><dd>Проверка «мы построили систему правильно» — по стандартам и документации.</dd></div>
+      <div class="gloss-item" id="term-validation"><dt>Validation</dt><dd>Проверка «мы построили правильную систему» — соответствует ли реальной нужде.</dd></div>
+      <div class="gloss-item" id="term-nfr"><dt>NFR</dt><dd>Нефункциональное требование: производительность, безопасность, надёжность и т.д.</dd></div>
+      <div class="gloss-item" id="term-sla"><dt>SLA</dt><dd>Соглашение об уровне сервиса — гарантированные показатели (время ответа, доступность).</dd></div>
+      <div class="gloss-item" id="term-uml"><dt>UML</dt><dd>Унифицированный язык моделирования систем через диаграммы.</dd></div>
+      <div class="gloss-item" id="term-bpmn"><dt>BPMN</dt><dd>Нотация моделирования бизнес-процессов с участием нескольких ролей.</dd></div>
+      <div class="gloss-item" id="term-aktor"><dt>Актор</dt><dd>Внешняя роль (человек или система), взаимодействующая с системой.</dd></div>
+      <div class="gloss-item" id="term-er-diagramma"><dt>ER-диаграмма</dt><dd>Схема сущностей и связей между ними — основа структуры БД.</dd></div>
+      <div class="gloss-item" id="term-pervichnyi-klyuch"><dt>Первичный ключ (PK)</dt><dd>Уникальный идентификатор строки в таблице.</dd></div>
+      <div class="gloss-item" id="term-vneshnii-klyuch"><dt>Внешний ключ (FK)</dt><dd>Ссылка на первичный ключ другой таблицы.</dd></div>
+      <div class="gloss-item" id="term-normalizaciya"><dt>Нормализация</dt><dd>Устранение избыточности и аномалий в структуре таблиц БД.</dd></div>
+      <div class="gloss-item" id="term-acid"><dt>ACID</dt><dd>Свойства надёжной транзакции: атомарность, согласованность, изолированность, долговечность.</dd></div>
+      <div class="gloss-item" id="term-indeks"><dt>Индекс</dt><dd>Структура для ускорения поиска по колонке ценой места и скорости записи.</dd></div>
+      <div class="gloss-item" id="term-join"><dt>JOIN</dt><dd>Операция соединения строк из двух и более таблиц SQL по условию.</dd></div>
+      <div class="gloss-item" id="term-rest"><dt>REST</dt><dd>Архитектурный стиль API поверх HTTP, где всё выражено как ресурс.</dd></div>
+      <div class="gloss-item" id="term-soap"><dt>SOAP</dt><dd>Протокол обмена XML-сообщениями со строгим контрактом WSDL.</dd></div>
+      <div class="gloss-item" id="term-graphql"><dt>GraphQL</dt><dd>Язык запросов к API, где клиент сам выбирает нужные поля.</dd></div>
+      <div class="gloss-item" id="term-grpc"><dt>gRPC</dt><dd>Быстрый бинарный протокол RPC на основе Protocol Buffers и HTTP/2.</dd></div>
+      <div class="gloss-item" id="term-idempotentnost"><dt>Идемпотентность</dt><dd>Свойство операции: повторный вызов не меняет результат по сравнению с одним.</dd></div>
+    </dl>
+    <dl>
+      <div class="gloss-item" id="term-endpoint"><dt>Endpoint</dt><dd>Конкретный адрес API, к которому обращается клиент.</dd></div>
+      <div class="gloss-item" id="term-openapi"><dt>OpenAPI / Swagger</dt><dd>Стандарт машиночитаемого описания REST API.</dd></div>
+      <div class="gloss-item" id="term-postman"><dt>Postman</dt><dd>Инструмент для ручной отправки и проверки API-запросов.</dd></div>
+      <div class="gloss-item" id="term-jwt"><dt>JWT</dt><dd>Подписанный токен с полезной нагрузкой для stateless-аутентификации.</dd></div>
+      <div class="gloss-item" id="term-oauth-20"><dt>OAuth 2.0</dt><dd>Протокол делегирования доступа без передачи пароля третьей стороне.</dd></div>
+      <div class="gloss-item" id="term-access"><dt>Access / Refresh token</dt><dd>Короткоживущий токен доступа и долгоживущий токен для его обновления.</dd></div>
+      <div class="gloss-item" id="term-webhook"><dt>Webhook</dt><dd>Уведомление, которое внешняя система сама присылает при наступлении события.</dd></div>
+      <div class="gloss-item" id="term-polling"><dt>Polling</dt><dd>Периодический опрос внешней системы на предмет изменений.</dd></div>
+      <div class="gloss-item" id="term-message-broker"><dt>Message Broker</dt><dd>Посредник, через который системы обмениваются сообщениями асинхронно.</dd></div>
+      <div class="gloss-item" id="term-producer"><dt>Producer / Consumer</dt><dd>Сервис, публикующий сообщение / сервис, читающий и обрабатывающий его.</dd></div>
+      <div class="gloss-item" id="term-topic"><dt>Topic / Partition</dt><dd>Логический канал сообщений в Kafka и его часть для параллельной обработки.</dd></div>
+      <div class="gloss-item" id="term-dead-letter-queue"><dt>Dead Letter Queue</dt><dd>Очередь для сообщений, которые не удалось обработать после N попыток.</dd></div>
+      <div class="gloss-item" id="term-monolit"><dt>Монолит</dt><dd>Приложение, развёртываемое как единый неделимый юнит.</dd></div>
+      <div class="gloss-item" id="term-mikroservis"><dt>Микросервис</dt><dd>Независимо развёртываемый сервис с собственной зоной ответственности и БД.</dd></div>
+      <div class="gloss-item" id="term-api-gateway"><dt>API Gateway</dt><dd>Единая точка входа, маршрутизирующая запросы к микросервисам.</dd></div>
+      <div class="gloss-item" id="term-circuit-breaker"><dt>Circuit Breaker</dt><dd>Механизм временной остановки запросов к нестабильному сервису.</dd></div>
+      <div class="gloss-item" id="term-rate-limiting"><dt>Rate Limiting</dt><dd>Ограничение количества запросов за период времени.</dd></div>
+      <div class="gloss-item" id="term-cap-teorema"><dt>CAP-теорема</dt><dd>Компромисс между согласованностью, доступностью и устойчивостью к разрывам сети.</dd></div>
+      <div class="gloss-item" id="term-eventual-consistency"><dt>Eventual Consistency</dt><dd>Согласованность данных, достигаемая не мгновенно, а через некоторое время.</dd></div>
+      <div class="gloss-item" id="term-saga"><dt>Saga (паттерн)</dt><dd>Управление распределённой транзакцией через цепочку локальных шагов с компенсациями при откате.</dd></div>
+      <div class="gloss-item" id="term-scrum"><dt>Scrum / Kanban</dt><dd>Фреймворки Agile: работа спринтами с ролями / непрерывный поток с ограничением WIP.</dd></div>
+      <div class="gloss-item" id="term-sprint"><dt>Спринт / Бэклог</dt><dd>Фиксированный по времени цикл работы / приоритизированный список задач.</dd></div>
+      <div class="gloss-item" id="term-story-point"><dt>Story Point</dt><dd>Условная единица относительной сложности задачи.</dd></div>
+      <div class="gloss-item" id="term-definition-of-ready"><dt>Definition of Ready/Done</dt><dd>Согласованные критерии готовности задачи к работе / к закрытию.</dd></div>
+      <div class="gloss-item" id="term-epic"><dt>Epic</dt><dd>Крупная задача, требующая декомпозиции на несколько User Story.</dd></div>
+      <div class="gloss-item" id="term-mvp"><dt>MVP</dt><dd>Minimum Viable Product — минимальная версия продукта для проверки гипотезы.</dd></div>
+      <div class="gloss-item" id="term-domain"><dt>Domain (предметная область)</dt><dd>Область знаний и правил, в которой работает система (например, банкинг, e-commerce).</dd></div>
+    </dl>
+  </div>
+</section>
+<section class="section" id="interview">
+  <div class="sec-head"><span class="sec-num">20</span><h2>Вопросы на собеседовании</h2></div>
+  <p class="sec-sub">Подборка реальных вопросов по категориям, основанная на актуальных интервью 2025–2026</p>
+
+  <h3 class="sub">О роли и артефактах</h3>
+  <details class="qa"><summary>Чем системный аналитик отличается от бизнес-аналитика?</summary><div class="qa-body">БА фокусируется на «зачем» (бизнес-цель, выгода), СА — на «как» (техническая реализация). См. раздел <a href="#role">01</a>.</div></details>
+  <details class="qa"><summary>Какие артефакты вы создаёте и кто ими пользуется?</summary><div class="qa-body">Обычно: User Story/Use Case и ТЗ — для разработки, критерии приёмки — для QA, Vision & Scope и бизнес-процессы — для бизнеса. Важно объяснить, под какого читателя пишется каждый документ.</div></details>
+  <details class="qa"><summary>Кто такие стейкхолдеры, и были ли у них конфликтующие интересы в вашей практике?</summary><div class="qa-body">Стейкхолдер — любой заинтересованный или влияющий на проект участник. Хороший ответ содержит конкретный пример конфликта (например, дизайн vs производительность бэкенда) и способ его решения через требования.</div></details>
+
+  <h3 class="sub">Про требования</h3>
+  <details class="qa"><summary>Какие есть способы сбора требований и какие используете вы?</summary><div class="qa-body">Интервью, воркшопы, анкетирование, наблюдение, анализ документов, прототипирование. См. раздел <a href="#gathering">04</a>.</div></details>
+  <details class="qa"><summary>В чём разница между верификацией и валидацией требований?</summary><div class="qa-body">Верификация — «построили правильно» (соответствие документации/стандартам). Валидация — «построили правильное» (соответствие реальной нужде). Подробнее в разделе <a href="#gathering">04</a>.</div></details>
+  <details class="qa"><summary>Какие виды требований существуют? Приведите примеры.</summary><div class="qa-body">Бизнес-, пользовательские, функциональные, нефункциональные — с примером по каждому уровню. См. раздел <a href="#requirements">03</a>.</div></details>
+  <details class="qa"><summary>Что должно включать описание интеграции?</summary><div class="qa-body">Протокol и формат, способ аутентификации, схему запроса/ответа, коды ошибок, синхронность, идемпотентность, SLA/таймауты. См. раздел <a href="#artifacts">05</a>.</div></details>
+
+  <h3 class="sub">Про нотации</h3>
+  <details class="qa"><summary>Какие UML-диаграммы вы используете чаще всего и зачем?</summary><div class="qa-body">Use Case — границы возможностей системы, Class — структура данных, Sequence — порядок API-вызовов, State — статусная модель сущности. См. раздел <a href="#uml">06</a>.</div></details>
+  <details class="qa"><summary>Чем BPMN отличается от UML Activity Diagram?</summary><div class="qa-body">BPMN явно делит процесс на дорожки ответственности (роли/системы) и различает типы событий и шлюзов; Activity Diagram больше про алгоритм внутри одной системы. См. раздел <a href="#bpmn">07</a>.</div></details>
+  <details class="qa"><summary>Что такое include и extend в Use Case диаграммах?</summary><div class="qa-body">Include — обязательное включение подсценария, extend — опциональное расширение основного сценария. См. раздел <a href="#uml">06</a>.</div></details>
+
+  <h3 class="sub">Про БД и SQL</h3>
+  <details class="qa"><summary>Чем отличается INNER JOIN от LEFT JOIN?</summary><div class="qa-body">INNER возвращает только совпавшие строки в обеих таблицах, LEFT — все строки левой таблицы плюс совпадения справа (или NULL). См. раздел <a href="#sql">10</a>.</div></details>
+  <details class="qa"><summary>Что такое нормализация и зачем она нужна?</summary><div class="qa-body">Устранение избыточности и аномалий обновления путём разбиения данных на связанные таблицы по правилам 1НФ–3НФ. См. раздел <a href="#db">09</a>.</div></details>
+  <details class="qa"><summary>Расскажите про ACID.</summary><div class="qa-body">Atomicity, Consistency, Isolation, Durability — свойства надёжной транзакции. См. раздел <a href="#db">09</a>.</div></details>
+  <details class="qa"><summary>В чём разница WHERE и HAVING?</summary><div class="qa-body">WHERE фильтрует строки до группировки, HAVING — после, по результату агрегатной функции. См. раздел <a href="#sql">10</a>.</div></details>
+
+  <h3 class="sub">Про API и интеграции</h3>
+  <details class="qa"><summary>Что такое идемпотентность и зачем она нужна в API?</summary><div class="qa-body">Повторный вызов не меняет результат — критично для операций вроде оплаты, где сеть может доставить дубль запроса. См. раздел <a href="#api">11</a>.</div></details>
+  <details class="qa"><summary>REST vs SOAP vs GraphQL vs gRPC — когда что использовать?</summary><div class="qa-body">Выбор зависит от контекста: REST — публичные API, SOAP — строгий legacy/банкинг, GraphQL — гибкие фронт-запросы, gRPC — быстрые внутренние вызовы. См. раздел <a href="#protocols">12</a>.</div></details>
+  <details class="qa"><summary>Как работает OAuth 2.0 Authorization Code Flow?</summary><div class="qa-body">Пользователь авторизуется у провайдера → приложение получает authorization code через редирект → обменивает code на access/refresh token на сервере. См. раздел <a href="#auth">13</a>.</div></details>
+  <details class="qa"><summary>Чем webhook отличается от polling?</summary><div class="qa-body">При webhook событие приходит само от внешней системы, при polling наша система сама периодически спрашивает статус. Webhook быстрее, polling — проще как резервный механизм. См. раздел <a href="#async">14</a>.</div></details>
+  <details class="qa"><summary>Что такое producer, consumer, topic и partition?</summary><div class="qa-body">Producer публикует сообщение в брокер, consumer читает его; topic — логический канал сообщений, partition — его часть для параллельной обработки и порядка. См. раздел <a href="#async">14</a>.</div></details>
+
+  <h3 class="sub">Про архитектуру</h3>
+  <details class="qa"><summary>Монолит vs микросервисы — плюсы и минусы?</summary><div class="qa-body">Монолит проще в разработке и согласованности данных, микросервисы — гибче в масштабировании и независимом деплое ценой распределённой сложности. См. раздел <a href="#architecture">15</a>.</div></details>
+  <details class="qa"><summary>Как обеспечить согласованность данных между сервисами без общей БД?</summary><div class="qa-body">Синхронный вызов API (проще, но связанность) или асинхронное событие через брокер (слабая связанность, eventual consistency). См. раздел <a href="#architecture">15</a>.</div></details>
+  <details class="qa"><summary>Что такое Circuit Breaker и зачем он нужен?</summary><div class="qa-body">Механизм, который временно прекращает запросы к стабильно недоступному сервису, чтобы не усугублять каскадный отказ. См. раздел <a href="#nfr">16</a>.</div></details>
+
+  <h3 class="sub">Про методологии и оценку</h3>
+  <details class="qa"><summary>Какие методологии разработки вы знаете и по какой работали?</summary><div class="qa-body">Waterfall, Scrum, Kanban — с объяснением, когда какая уместна, и конкретным опытом. См. раздел <a href="#sdlc">02</a>.</div></details>
+  <details class="qa"><summary>В чём разница между оценкой в часах и в стори-пойнтах?</summary><div class="qa-body">Часы — абсолютное время, зависящее от конкретного исполнителя; SP — относительная сложность, переводимая в сроки через velocity команды. См. раздел <a href="#estimation">17</a>.</div></details>
+  <details class="qa"><summary>Как проходит декомпозиция и оценка задач в вашей практике?</summary><div class="qa-body">Эпик дробится на самостоятельно тестируемые User Story по критерию INVEST, каждая — с критериями приёмки, чтобы команда могла оценить без лишних уточнений. См. раздел <a href="#estimation">17</a>.</div></details>
+
+  <div class="callout">
+    <span class="co-label">Совет по формату ответа</span>
+    <p>На поведенческие вопросы («расскажите о конфликте», «кем видите себя через 5 лет») используйте структуру <strong>STAR</strong>: Situation (ситуация) → Task (задача) → Action (ваши действия) → Result (результат). Подготовьте заранее 5–7 таких историй из своего опыта.</p>
+  </div>
+</section>
+<section class="section" id="checklist" style="border-bottom:none;">
+  <div class="sec-head"><span class="sec-num">21</span><h2>Чек-лист подготовки к собеседованию</h2></div>
+  <p class="sec-sub">Пройдите по списку перед интервью</p>
+
+  <ul class="checklist">
+    <li>Могу чётко объяснить разницу между системным и бизнес-аналитиком применительно к своему опыту</li>
+    <li>Знаю разницу verification vs validation и могу привести пример</li>
+    <li>Могу нарисовать на доске Use Case, Sequence и ER-диаграмму по простому кейсу</li>
+    <li>Помню разницу INNER/LEFT/RIGHT JOIN и могу написать запрос с GROUP BY / HAVING</li>
+    <li>Могу объяснить идемпотентность и привести пример из REST API</li>
+    <li>Понимаю разницу REST / SOAP / GraphQL / gRPC и могу аргументировать выбор под задачу</li>
+    <li>Могу описать поток OAuth 2.0 Authorization Code своими словами</li>
+    <li>Знаю разницу webhook и polling, понимаю, что делать при недоставке webhook</li>
+    <li>Понимаю, чем producer/consumer/topic/partition отличаются друг от друга</li>
+    <li>Могу объяснить компромисс монолит vs микросервисы на конкретном примере</li>
+    <li>Подготовил 5–7 историй по методу STAR из своего опыта</li>
+    <li>Изучил компанию и специфику её продукта перед интервью</li>
+    <li>Подготовил встречные вопросы интервьюеру (о зоне ответственности, стеке, процессе)</li>
+  </ul>
+
+  <h3 class="sub">Вопросы, которые стоит задать самому</h3>
+  <ul>
+    <li>Какая методология разработки используется в команде и как часто выходят релизы?</li>
+    <li>Насколько чётко разделены роли системного и бизнес-аналитика в компании?</li>
+    <li>С какими системами и протоколами придётся интегрироваться чаще всего?</li>
+    <li>Кто принимает финальное решение по архитектуре — аналитик участвует в проектировании или только описывает требования?</li>
+  </ul>
+
+  <div class="callout ok">
+    <span class="co-label">Финальный совет</span>
+    <p>Если не знаете ответ — честно скажите об этом и предположите, как бы стали разбираться. Фраза «я не знаю, но предположу, что…» показывает навык рассуждения — а это то, что реально проверяют на собеседовании системного аналитика, а не заучивание формулировок.</p>
+  </div>
+</section>
+
+<div class="footer">
+  <span>Настольная книга системного аналитика · составлено на основе актуальных материалов и практики технических собеседований 2025–2026</span>
+  <span>Открывайте, изучайте по порядку, возвращайтесь к диаграммам</span>
+</div>
+
+  </div>
+</div>
+</div>
+
+<script>
+mermaid.initialize({
+  startOnLoad:true,
+  theme:'base',
+  themeVariables:{
+    primaryColor:'#E9EEFC',
+    primaryBorderColor:'#2C57D6',
+    primaryTextColor:'#1A1E27',
+    lineColor:'#5C6787',
+    secondaryColor:'#F7E9DC',
+    tertiaryColor:'#FFFFFF',
+    fontFamily:'Inter, sans-serif',
+    fontSize:'13.5px'
+  },
+  flowchart:{curve:'basis', padding:12},
+  sequence:{actorMargin:60, messageMargin:34, boxMargin:8}
+});
+
+// mobile sidebar toggle
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+const menuBtn = document.getElementById('menuBtn');
+function openSidebar(){ sidebar.classList.add('open'); overlay.classList.add('show'); }
+function closeSidebar(){ sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+menuBtn && menuBtn.addEventListener('click', ()=> sidebar.classList.contains('open') ? closeSidebar() : openSidebar());
+overlay && overlay.addEventListener('click', closeSidebar);
+document.querySelectorAll('[data-nav]').forEach(a=> a.addEventListener('click', closeSidebar));
+
+// scrollspy
+const navLinks = Array.from(document.querySelectorAll('[data-nav]'));
+const sections = navLinks.map(l => document.querySelector(l.getAttribute('href'))).filter(Boolean);
+function onScroll(){
+  let current = sections[0];
+  const y = window.scrollY + 120;
+  for(const s of sections){ if(s.offsetTop <= y) current = s; }
+  navLinks.forEach(l=>{
+    const target = document.querySelector(l.getAttribute('href'));
+    l.classList.toggle('active', target === current);
+  });
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = docH > 0 ? (window.scrollY / docH) * 100 : 0;
+  const bar = document.getElementById('progressTopbar');
+  if(bar) bar.style.width = pct + '%';
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+// copy buttons
+document.querySelectorAll('[data-copy]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const code = btn.closest('.codeblock').querySelector('code');
+    const text = code.innerText;
+    navigator.clipboard.writeText(text).then(()=>{
+      const old = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(()=> btn.textContent = old, 1400);
+    });
+  });
+});
+
+/* ================= "ОТМЕТИТЬ КАК ИЗУЧЕННОЕ" ================= */
+const completedTopics = new Set();
+const allTopicIds = Array.from(document.querySelectorAll('.nav-check')).map(el => el.dataset.id);
+function updateProgressUI(){
+  document.querySelectorAll('.nav-check').forEach(el=>{
+    el.classList.toggle('done', completedTopics.has(el.dataset.id));
+  });
+  const fill = document.getElementById('sideBarFill');
+  const lbl = document.getElementById('sideBarLbl');
+  const pct = allTopicIds.length ? (completedTopics.size / allTopicIds.length) * 100 : 0;
+  if(fill) fill.style.width = pct + '%';
+  if(lbl) lbl.textContent = `${completedTopics.size} / ${allTopicIds.length} тем изучено`;
+}
+document.querySelectorAll('.nav-check').forEach(el=>{
+  el.addEventListener('click', e=>{
+    e.preventDefault(); e.stopPropagation();
+    const id = el.dataset.id;
+    completedTopics.has(id) ? completedTopics.delete(id) : completedTopics.add(id);
+    updateProgressUI();
+  });
+});
+updateProgressUI();
+
+/* ================= ГЛОССАРИЙ: АВТО-ССЫЛКИ + ПОПАП ================= */
+const GLOSSARY_TERMS = [
+  {id:'idempotentnost', re:/идемпотентн[а-яёА-ЯЁ]*/, term:'Идемпотентность', def:'Повторный вызов операции с теми же параметрами не меняет результат по сравнению с одним вызовом.'},
+  {id:'verification', re:/верифи[а-яёА-ЯЁ]*/, term:'Verification (верификация)', def:'Проверка «мы построили систему правильно» — соответствие требований документации и стандартам.'},
+  {id:'validation', re:/валида[а-яёА-ЯЁ]*/, term:'Validation (валидация)', def:'Проверка «мы построили правильную систему» — соответствие реальной нужде пользователя и бизнеса.'},
+  {id:'normalizaciya', re:/нормализ[а-яёА-ЯЁ]*/, term:'Нормализация', def:'Устранение избыточности и аномалий обновления путём разбиения данных на связанные таблицы (1НФ–3НФ).'},
+  {id:'pervichnyi-klyuch', re:/первичн[а-яёА-ЯЁ]*\s+ключ[а-яёА-ЯЁ]*/, term:'Первичный ключ (PK)', def:'Уникальный идентификатор строки в таблице базы данных.'},
+  {id:'vneshnii-klyuch', re:/внешн[а-яёА-ЯЁ]*\s+ключ[а-яёА-ЯЁ]*/, term:'Внешний ключ (FK)', def:'Поле, ссылающееся на первичный ключ другой таблицы — обеспечивает целостность связи.'},
+  {id:'indeks', re:/\bиндекс[а-яёА-ЯЁ]*/, term:'Индекс', def:'Структура (обычно B-Tree), ускоряющая поиск по колонке ценой места на диске и скорости записи.'},
+  {id:'acid', re:/\bACID\b/, term:'ACID', def:'Свойства надёжной транзакции: атомарность, согласованность, изолированность, долговечность.'},
+  {id:'join', re:/\bJOIN\b/, term:'JOIN', def:'Операция соединения строк из двух и более таблиц SQL по условию.'},
+  {id:'rest', re:/\bREST\b/, term:'REST', def:'Архитектурный стиль API поверх HTTP, где всё выражено как ресурс с своим URL.'},
+  {id:'soap', re:/\bSOAP\b/, term:'SOAP', def:'Протокол обмена XML-сообщениями со строгим контрактом WSDL.'},
+  {id:'graphql', re:/\bGraphQL\b/, term:'GraphQL', def:'Язык запросов к API, где клиент сам выбирает нужные поля ответа.'},
+  {id:'grpc', re:/\bgRPC\b/, term:'gRPC', def:'Быстрый бинарный протокол RPC на основе Protocol Buffers и HTTP/2.'},
+  {id:'webhook', re:/[Ww]ebhook/, term:'Webhook', def:'Уведомление, которое внешняя система сама присылает при наступлении события.'},
+  {id:'polling', re:/[Pp]olling/, term:'Polling', def:'Периодический опрос внешней системы на предмет изменений статуса.'},
+  {id:'message-broker', re:/брокер[а-яёА-ЯЁ]*/, term:'Message Broker', def:'Посредник, через который системы обмениваются сообщениями асинхронно.'},
+  {id:'topic', re:/топик[а-яёА-ЯЁ]*/, term:'Topic (Kafka)', def:'Логический канал сообщений, который могут читать сразу несколько независимых consumer-групп.'},
+  {id:'monolit', re:/монолит[а-яёА-ЯЁ]*/, term:'Монолит', def:'Приложение, развёртываемое как единый неделимый деплой-юнит.'},
+  {id:'mikroservis', re:/микросервис[а-яёА-ЯЁ]*/, term:'Микросервис', def:'Независимо развёртываемый сервис с собственной зоной ответственности и БД.'},
+  {id:'api-gateway', re:/API\s?Gateway/i, term:'API Gateway', def:'Единая точка входа, маршрутизирующая запросы к нужным микросервисам.'},
+  {id:'circuit-breaker', re:/Circuit\s?Breaker/i, term:'Circuit Breaker', def:'Механизм, временно прекращающий запросы к стабильно недоступному сервису.'},
+  {id:'rate-limiting', re:/Rate\s?Limiting/i, term:'Rate Limiting', def:'Ограничение количества запросов к API за период времени.'},
+  {id:'cap-teorema', re:/CAP[- ]?теорем[а-яёА-ЯЁ]*/, term:'CAP-теорема', def:'Компромисс между согласованностью (C), доступностью (A) и устойчивостью к разрывам сети (P).'},
+  {id:'eventual-consistency', re:/Eventual\sConsistency/i, term:'Eventual Consistency', def:'Согласованность данных, достигаемая не мгновенно, а через некоторое время.'},
+  {id:'sla', re:/\bSLA\b/, term:'SLA', def:'Соглашение об уровне сервиса — гарантированные показатели времени ответа и доступности.'},
+  {id:'nfr', re:/\bNFR\b/, term:'NFR', def:'Нефункциональное требование: производительность, безопасность, надёжность и т.п.'},
+  {id:'moscow', re:/\bMoSCoW\b/, term:'MoSCoW', def:'Приоритизация требований: Must / Should / Could / Won\'t have.'},
+  {id:'invest', re:/\bINVEST\b/, term:'INVEST', def:'Критерии качества User Story: независима, обсуждаема, ценна, оцениваема, небольшая, проверяема.'},
+  {id:'use-case', re:/Use\sCase/, term:'Use Case', def:'Формализованный сценарий взаимодействия актора с системой со всеми ветками.'},
+  {id:'user-story', re:/User\sStory/, term:'User Story', def:'Короткое требование в формате «как роль, хочу действие, чтобы ценность».'},
+  {id:'oauth-20', re:/OAuth(\s?2\.0)?/, term:'OAuth 2.0', def:'Протокол делегирования доступа без передачи пароля третьей стороне.'},
+  {id:'jwt', re:/\bJWT\b/, term:'JWT', def:'Подписанный токен с полезной нагрузкой для stateless-аутентификации.'},
+  {id:'openapi', re:/OpenAPI|Swagger/, term:'OpenAPI / Swagger', def:'Стандарт машиночитаемого описания REST API.'},
+  {id:'postman', re:/\bPostman\b/, term:'Postman', def:'Инструмент для ручной отправки и проверки API-запросов.'},
+  {id:'endpoint', re:/эндпоинт[а-яёА-ЯЁ]*/, term:'Endpoint', def:'Конкретный адрес API, к которому обращается клиент.'},
+  {id:'bpmn', re:/\bBPMN\b/, term:'BPMN', def:'Нотация моделирования бизнес-процессов с участием нескольких ролей.'},
+  {id:'uml', re:/\bUML\b/, term:'UML', def:'Унифицированный язык моделирования систем через диаграммы.'},
+  {id:'er-diagramma', re:/ER[- ]диаграмм[а-яёА-ЯЁ]*/, term:'ER-диаграмма', def:'Схема сущностей и связей между ними — основа структуры БД.'},
+  {id:'aktor', re:/\bактор[а-яёА-ЯЁ]*/, term:'Актор', def:'Внешняя роль (человек или система), взаимодействующая с системой.'},
+  {id:'artefakt', re:/артефакт[а-яёА-ЯЁ]*/, term:'Артефакт', def:'Документ или схема, которую создаёт аналитик для других участников проекта.'},
+  {id:'steikholder', re:/стейкхолдер[а-яёА-ЯЁ]*/, term:'Стейкхолдер', def:'Любой, кто заинтересован в проекте или может на него повлиять.'},
+  {id:'mvp', re:/\bMVP\b/, term:'MVP', def:'Minimum Viable Product — минимальная версия продукта для проверки гипотезы.'},
+  {id:'epic', re:/\bэпик[а-яёА-ЯЁ]*/, term:'Epic', def:'Крупная задача, требующая декомпозиции на несколько User Story.'},
+  {id:'scrum', re:/\bScrum\b/, term:'Scrum', def:'Фреймворк Agile: работа спринтами фиксированной длины с ролями PO, Scrum Master и командой.'},
+  {id:'story-point', re:/[Ss]tory\sPoint[а-яёА-ЯЁs]*|стори-пойнт[а-яёА-ЯЁ]*/, term:'Story Point', def:'Условная единица относительной сложности задачи (часто по Фибоначчи).'},
+];
+
+function linkGlossaryTerms(){
+  const sectionsEls = document.querySelectorAll('.content > section');
+  sectionsEls.forEach(sec=>{
+    const usedInSection = new Set();
+    const walker = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, {
+      acceptNode(node){
+        if(!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if(!p) return NodeFilter.FILTER_REJECT;
+        if(p.closest('.codeblock, .sql-lab, svg, .term-ref, script, style, .qa summary, .nav-check, .quiz-block, h1, h2')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const textNodes = [];
+    let n;
+    while(n = walker.nextNode()) textNodes.push(n);
+    textNodes.forEach(node=>{
+      const text = node.nodeValue;
+      for(const g of GLOSSARY_TERMS){
+        if(usedInSection.has(g.id)) continue;
+        const m = g.re.exec(text);
+        if(m){
+          usedInSection.add(g.id);
+          const before = text.slice(0, m.index);
+          const matchText = m[0];
+          const after = text.slice(m.index + matchText.length);
+          const span = document.createElement('span');
+          span.className = 'term-ref';
+          span.textContent = matchText;
+          span.dataset.term = g.id;
+          const frag = document.createDocumentFragment();
+          if(before) frag.appendChild(document.createTextNode(before));
+          frag.appendChild(span);
+          if(after) frag.appendChild(document.createTextNode(after));
+          node.parentNode.replaceChild(frag, node);
+          break;
+        }
+      }
+    });
+  });
+}
+try{ linkGlossaryTerms(); }catch(e){ console.warn('term-link error', e); }
+
+let termPopoverEl = null;
+function hideTermPopover(){ if(termPopoverEl) termPopoverEl.classList.remove('show'); }
+function showTermPopover(el){
+  const g = GLOSSARY_TERMS.find(x => x.id === el.dataset.term);
+  if(!g) return;
+  if(!termPopoverEl){
+    termPopoverEl = document.createElement('div');
+    termPopoverEl.className = 'term-popover';
+    document.body.appendChild(termPopoverEl);
+  }
+  termPopoverEl.innerHTML = `<button class="tp-close">×</button><span class="tp-term">${g.term}</span>${g.def}<br><a class="tp-link" href="#term-${g.id}">Открыть в глоссарии →</a>`;
+  const rect = el.getBoundingClientRect();
+  const top = window.scrollY + rect.bottom + 8;
+  let left = window.scrollX + rect.left;
+  const maxLeft = window.scrollX + document.documentElement.clientWidth - 316;
+  if(left > maxLeft) left = Math.max(10, maxLeft);
+  termPopoverEl.style.top = top + 'px';
+  termPopoverEl.style.left = left + 'px';
+  termPopoverEl.classList.add('show');
+  termPopoverEl.querySelector('.tp-close').addEventListener('click', hideTermPopover);
+  termPopoverEl.querySelector('.tp-link').addEventListener('click', ()=> setTimeout(hideTermPopover, 250));
+}
+document.addEventListener('click', e=>{
+  const ref = e.target.closest('.term-ref');
+  if(ref){ e.stopPropagation(); showTermPopover(ref); return; }
+  if(!e.target.closest('.term-popover')) hideTermPopover();
+});
+
+/* ================= КВИЗЫ ================= */
+function renderQuiz(el){
+  let data;
+  try{ data = JSON.parse(el.dataset.quiz); } catch(e){ return; }
+  let correctCount = 0, answered = 0;
+  const title = document.createElement('div');
+  title.className = 'qb-title';
+  title.innerHTML = `<span>Проверь себя</span><span class="qb-score" id="score-${Math.random().toString(36).slice(2)}">0 / ${data.length}</span>`;
+  el.appendChild(title);
+  const scoreEl = title.querySelector('.qb-score');
+  data.forEach((q, qi)=>{
+    const qDiv = document.createElement('div');
+    qDiv.className = 'quiz-q';
+    const qText = document.createElement('div');
+    qText.className = 'qq-text';
+    qText.textContent = `${qi+1}. ${q.q}`;
+    qDiv.appendChild(qText);
+    const opts = document.createElement('div');
+    opts.className = 'quiz-opts';
+    const explain = document.createElement('div');
+    explain.className = 'quiz-explain';
+    explain.textContent = q.explain;
+    q.options.forEach((optText, oi)=>{
+      const btn = document.createElement('button');
+      btn.className = 'quiz-opt';
+      btn.textContent = optText;
+      btn.addEventListener('click', ()=>{
+        if(btn.disabled) return;
+        answered++;
+        const buttons = opts.querySelectorAll('.quiz-opt');
+        buttons.forEach(b=> b.disabled = true);
+        if(oi === q.correct){
+          btn.classList.add('correct');
+          correctCount++;
+        } else {
+          btn.classList.add('wrong');
+          buttons[q.correct].classList.add('correct');
+        }
+        explain.classList.add('show');
+        scoreEl.textContent = `${correctCount} / ${data.length}`;
+      });
+      opts.appendChild(btn);
+    });
+    qDiv.appendChild(opts);
+    qDiv.appendChild(explain);
+    el.appendChild(qDiv);
+  });
+}
+document.querySelectorAll('.quiz-block').forEach(renderQuiz);
+
+/* ================= ФЛЕШ-КАРТОЧКИ ГЛОССАРИЯ ================= */
+(function(){
+  const stage = document.getElementById('flashCard');
+  if(!stage) return;
+  const termEl = document.getElementById('flashTerm');
+  const defEl = document.getElementById('flashDef');
+  const statusEl = document.getElementById('flashStatus');
+  const items = Array.from(document.querySelectorAll('#glossary .gloss-item')).map(it=>({
+    term: it.querySelector('dt').textContent,
+    def: it.querySelector('dd').textContent
+  }));
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+  let deck = shuffle(items);
+  let idx = 0, known = 0, total = items.length, seen = 0;
+  function renderCard(){
+    stage.classList.remove('flipped');
+    if(idx >= deck.length){
+      const wrap = document.getElementById('flashWrap');
+      wrap.querySelector('.flashcard-stage').style.display = 'none';
+      wrap.querySelector('.flash-controls').style.display = 'none';
+      statusEl.innerHTML = `<div class="flash-summary"><h4>Колода пройдена 🎉</h4><p>Знали сразу: ${known} из ${total}.</p><button class="flash-btn" id="flashRestart" style="margin-top:10px;">Начать заново</button></div>`;
+      document.getElementById('flashRestart').addEventListener('click', ()=>{
+        deck = shuffle(items); idx = 0; known = 0; seen = 0;
+        wrap.querySelector('.flashcard-stage').style.display = '';
+        wrap.querySelector('.flash-controls').style.display = '';
+        renderCard();
+      });
+      return;
+    }
+    termEl.textContent = deck[idx].term;
+    defEl.textContent = deck[idx].def;
+    statusEl.textContent = `Карточка ${seen+1} · осталось ${deck.length - idx}`;
+  }
+  stage.addEventListener('click', ()=> stage.classList.toggle('flipped'));
+  document.getElementById('flashKnow').addEventListener('click', ()=>{
+    known++; seen++; idx++; renderCard();
+  });
+  document.getElementById('flashDontKnow').addEventListener('click', ()=>{
+    seen++;
+    const card = deck[idx];
+    deck.push(card);
+    idx++;
+    renderCard();
+  });
+  renderCard();
+})();
+
+/* ================= ПОИСК ПО ГЛОССАРИЮ ================= */
+(function(){
+  const input = document.getElementById('glossSearch');
+  if(!input) return;
+  const items = document.querySelectorAll('#glossary .gloss-item');
+  input.addEventListener('input', ()=>{
+    const q = input.value.trim().toLowerCase();
+    items.forEach(it=>{
+      const text = it.textContent.toLowerCase();
+      it.classList.toggle('hide', q.length > 0 && !text.includes(q));
+    });
+  });
+})();
+
+/* ================= УПРАЖНЕНИЕ: ПОРЯДОК ШАГОВ ================= */
+(function(){
+  const wrap = document.getElementById('orderEx');
+  if(!wrap) return;
+  const correctOrder = JSON.parse(wrap.dataset.order);
+  const list = document.getElementById('orderList');
+  const resultEl = document.getElementById('orderResult');
+  let shuffled = [];
+  function shuffle(arr){
+    const a = arr.map((t,i)=>({t,i}));
+    for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+  let picks = [];
+  function render(){
+    picks = [];
+    shuffled = shuffle(correctOrder);
+    list.innerHTML = '';
+    shuffled.forEach(item=>{
+      const li = document.createElement('li');
+      li.className = 'order-item';
+      li.dataset.origIndex = item.i;
+      li.innerHTML = `<span class="oi-badge">–</span><span>${item.t}</span>`;
+      li.addEventListener('click', ()=>{
+        const origIndex = Number(li.dataset.origIndex);
+        const pos = picks.indexOf(origIndex);
+        if(pos > -1){
+          picks.splice(pos,1);
+          li.classList.remove('picked');
+        } else {
+          picks.push(origIndex);
+          li.classList.add('picked');
+        }
+        list.querySelectorAll('.order-item').forEach(el=>{
+          const oi = Number(el.dataset.origIndex);
+          const p = picks.indexOf(oi);
+          el.querySelector('.oi-badge').textContent = p > -1 ? (p+1) : '–';
+        });
+      });
+      list.appendChild(li);
+    });
+    resultEl.textContent = '';
+    resultEl.style.color = '';
+  }
+  document.getElementById('orderCheck').addEventListener('click', ()=>{
+    if(picks.length !== correctOrder.length){
+      resultEl.textContent = 'Сначала пронумеруйте все шаги, кликнув по каждому.';
+      resultEl.style.color = 'var(--warn)';
+      return;
+    }
+    let allCorrect = true;
+    list.querySelectorAll('.order-item').forEach(el=>{
+      const oi = Number(el.dataset.origIndex);
+      const pickedPos = picks.indexOf(oi);
+      el.classList.remove('correct','wrong');
+      if(pickedPos === oi){ el.classList.add('correct'); }
+      else { el.classList.add('wrong'); allCorrect = false; }
+    });
+    resultEl.textContent = allCorrect ? '✓ Верно! Порядок шагов восстановлен правильно.' : '✕ Есть ошибки — шаги, отмеченные красным, стоят не на своём месте.';
+    resultEl.style.color = allCorrect ? 'var(--ok)' : '#C24949';
+  });
+  document.getElementById('orderReset').addEventListener('click', render);
+  render();
+})();
+
+/* ================= РЕЖИМ ТРЕНИРОВКИ: ВОПРОСЫ С СОБЕСЕДОВАНИЯ ================= */
+(function(){
+  const section = document.getElementById('interview');
+  if(!section) return;
+  const qaItems = Array.from(section.querySelectorAll('.qa')).map(el=>({
+    q: el.querySelector('summary').textContent.trim(),
+    a: el.querySelector('.qa-body').textContent.trim()
+  }));
+  const toggleBtn = document.createElement('button');
+  toggleBtn.className = 'train-toggle';
+  toggleBtn.textContent = '🎯 Режим тренировки (случайные карточки)';
+  const box = document.createElement('div');
+  box.className = 'train-box';
+  box.innerHTML = `
+    <div class="train-progress"><span id="trainPos">Вопрос 1 из ${qaItems.length}</span><span id="trainScore">Знаю: 0</span></div>
+    <div class="train-q" id="trainQ"></div>
+    <div class="train-answer" id="trainA"></div>
+    <div class="train-actions">
+      <button class="order-btn primary" id="trainShow">Показать ответ</button>
+      <button class="flash-btn know" id="trainKnow" style="display:none;">✓ Знаю</button>
+      <button class="flash-btn dontknow" id="trainRepeat" style="display:none;">↻ Повторить позже</button>
+    </div>
+  `;
+  const subEl = section.querySelector('.sec-sub');
+  subEl.insertAdjacentElement('afterend', box);
+  subEl.insertAdjacentElement('afterend', toggleBtn);
+
+  let order = [], pos = 0, knowCount = 0;
+  function shuffle(n){
+    const a = Array.from({length:n}, (_,i)=>i);
+    for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+  function renderTrain(){
+    if(pos >= order.length){
+      document.getElementById('trainQ').textContent = 'Вопросы закончились 🎉';
+      document.getElementById('trainA').classList.remove('show');
+      document.getElementById('trainPos').textContent = `Готово: ${qaItems.length} вопросов`;
+      document.getElementById('trainShow').style.display = 'none';
+      document.getElementById('trainKnow').style.display = 'none';
+      document.getElementById('trainRepeat').style.display = 'none';
+      return;
+    }
+    const item = qaItems[order[pos]];
+    document.getElementById('trainQ').textContent = item.q;
+    const aEl = document.getElementById('trainA');
+    aEl.textContent = item.a;
+    aEl.classList.remove('show');
+    document.getElementById('trainPos').textContent = `Вопрос ${pos+1} из ${order.length}`;
+    document.getElementById('trainScore').textContent = `Знаю: ${knowCount}`;
+    document.getElementById('trainShow').style.display = '';
+    document.getElementById('trainKnow').style.display = 'none';
+    document.getElementById('trainRepeat').style.display = 'none';
+  }
+  toggleBtn.addEventListener('click', ()=>{
+    const willShow = !box.classList.contains('show');
+    box.classList.toggle('show');
+    if(willShow && order.length === 0){
+      order = shuffle(qaItems.length); pos = 0; knowCount = 0;
+      renderTrain();
+    }
+  });
+  document.getElementById('trainShow').addEventListener('click', ()=>{
+    document.getElementById('trainA').classList.add('show');
+    document.getElementById('trainShow').style.display = 'none';
+    document.getElementById('trainKnow').style.display = '';
+    document.getElementById('trainRepeat').style.display = '';
+  });
+  document.getElementById('trainKnow').addEventListener('click', ()=>{ knowCount++; pos++; renderTrain(); });
+  document.getElementById('trainRepeat').addEventListener('click', ()=>{ order.push(order[pos]); pos++; renderTrain(); });
+})();
+
+/* ================= SQL ПЕСОЧНИЦА (sql.js) ================= */
+(function(){
+  const lab = document.getElementById('sqlLab');
+  if(!lab) return;
+  const runBtn = document.getElementById('sqlRunBtn');
+  const statusEl = document.getElementById('sqlStatus');
+  const resultEl = document.getElementById('sqlResult');
+  const inputEl = document.getElementById('sqlInput');
+  let db = null;
+
+  function seedDb(SQL){
+    const database = new SQL.Database();
+    database.run(`
+      CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, email TEXT);
+      CREATE TABLE product (id INTEGER PRIMARY KEY, title TEXT, price REAL);
+      CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER, status TEXT, created_at TEXT);
+      CREATE TABLE order_item (id INTEGER PRIMARY KEY, order_id INTEGER, product_id INTEGER, quantity INTEGER);
+
+      INSERT INTO customer VALUES
+        (1,'Анна Петрова','anna@mail.com'),
+        (2,'Игорь Соколов','igor@mail.com'),
+        (3,'Мария Ким','maria@mail.com'),
+        (4,'Дмитрий Волков','dmitry@mail.com'),
+        (5,'Елена Смирнова','elena@mail.com');
+
+      INSERT INTO product VALUES
+        (101,'Наушники беспроводные',4990),
+        (102,'Клавиатура механическая',7490),
+        (103,'Коврик для мыши',990),
+        (104,'Веб-камера HD',3490),
+        (105,'Монитор 27"',24990),
+        (106,'USB-хаб',1490);
+
+      INSERT INTO orders VALUES
+        (1001,1,'delivered','2026-06-01'),
+        (1002,1,'delivered','2026-06-15'),
+        (1003,2,'awaiting_payment','2026-07-01'),
+        (1004,3,'cancelled','2026-06-20'),
+        (1005,4,'delivered','2026-07-05'),
+        (1006,1,'shipped','2026-07-10');
+
+      INSERT INTO order_item VALUES
+        (1,1001,101,1),
+        (2,1001,103,2),
+        (3,1002,102,1),
+        (4,1003,105,1),
+        (5,1005,104,1),
+        (6,1005,106,3),
+        (7,1006,101,2);
+    `);
+    return database;
+  }
+
+  function runQuery(){
+    const query = inputEl.value.trim();
+    if(!query){ return; }
+    resultEl.innerHTML = '';
+    try{
+      const res = db.exec(query);
+      if(!res.length){
+        statusEl.textContent = 'Запрос выполнен, но не вернул строк (возможно, это INSERT/UPDATE/DDL).';
+        statusEl.classList.remove('err');
+        return;
+      }
+      const {columns, values} = res[0];
+      let html = '<table><tr>' + columns.map(c=>`<th>${c}</th>`).join('') + '</tr>';
+      values.forEach(row=>{
+        html += '<tr>' + row.map(v=> `<td>${v === null ? 'NULL' : v}</td>`).join('') + '</tr>';
+      });
+      html += '</table>';
+      resultEl.innerHTML = html;
+      statusEl.textContent = `Готово: ${values.length} строк(и)`;
+      statusEl.classList.remove('err');
+    }catch(err){
+      statusEl.textContent = 'Ошибка: ' + err.message;
+      statusEl.classList.add('err');
+    }
+  }
+
+  runBtn.addEventListener('click', runQuery);
+  document.querySelectorAll('.st-use').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      inputEl.value = btn.dataset.sql;
+      lab.scrollIntoView({behavior:'smooth', block:'center'});
+      inputEl.focus();
+    });
+  });
+
+  if(typeof initSqlJs === 'undefined'){
+    statusEl.textContent = 'Не удалось загрузить движок SQLite (нет сети или заблокирован CDN).';
+    statusEl.classList.add('err');
+    return;
+  }
+  initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}` })
+    .then(SQL=>{
+      db = seedDb(SQL);
+      runBtn.disabled = false;
+      runBtn.textContent = 'Выполнить ▶';
+      statusEl.textContent = 'Готово к работе — база загружена.';
+      runQuery();
+    })
+    .catch(err=>{
+      statusEl.textContent = 'Ошибка загрузки SQLite: ' + err.message;
+      statusEl.classList.add('err');
+    });
+})();
+</script>
+</body>
+</html>
